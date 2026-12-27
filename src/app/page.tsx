@@ -1,15 +1,21 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import {
   AlertCircle,
   ArrowRight,
+  Bell,
   CalendarCheck2,
   Check,
   ChevronDown,
   Droplets,
+  Hourglass,
   QrCode,
+  Sparkles,
 } from 'lucide-react';
+import { createClient } from '@/lib/supabase/server';
 import { getCurrentUserProfile, getPublicResortData } from '@/lib/resort-data';
+import { formatPHP } from '@/lib/pricing';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { HeroBookingBar } from '@/components/HeroBookingBar';
@@ -17,14 +23,50 @@ import { CottageCard } from '@/components/CottageCard';
 import { RatesAndPoliciesTabs } from '@/components/RatesAndPoliciesTabs';
 import { ContactInquiryForm } from '@/components/ContactInquiryForm';
 import { StatusBadge } from '@/components/StatusBadge';
+import type { Reservation } from '@/types/resort';
 
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const [data, { profile }] = await Promise.all([
+  const [data, { userId, profile }] = await Promise.all([
     getPublicResortData(),
     getCurrentUserProfile(),
   ]);
+
+  if (profile?.role === 'guest') {
+    redirect('/portal');
+  }
+
+  let activeReservations: Reservation[] = [];
+  let unreadCount = 0;
+  if (userId && profile) {
+    const supabase = await createClient();
+    const [resQ, notifQ] = await Promise.all([
+      supabase
+        .from('reservations')
+        .select('*')
+        .eq('user_id', userId)
+        .in('status', ['pending_payment', 'payment_verification', 'confirmed', 'checked_in'])
+        .order('visit_date', { ascending: true })
+        .limit(3),
+      supabase
+        .from('notifications')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', userId)
+        .eq('is_read', false),
+    ]);
+    activeReservations = (resQ.data ?? []) as Reservation[];
+    unreadCount = notifQ.count ?? 0;
+  }
+
+  const firstName = profile
+    ? (profile.full_name || profile.email || 'Guest').split(' ')[0]
+    : null;
+  const pendingRes = activeReservations.find((r) => r.status === 'pending_payment') ?? null;
+  const upcomingRes =
+    activeReservations.find((r) =>
+      ['confirmed', 'checked_in', 'payment_verification'].includes(r.status)
+    ) ?? null;
 
   const {
     settings,
@@ -67,7 +109,7 @@ export default async function HomePage() {
             <div className="max-w-2xl text-white">
               <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/12 px-4 py-1.5 text-[12px] font-medium text-white/95 backdrop-blur-xs">
                 <Droplets className="h-3.5 w-3.5 text-emerald-300" />
-                {settings.tagline}
+                {firstName ? `Welcome back, ${firstName} · ${settings.tagline}` : settings.tagline}
               </span>
 
               <h1 className="mt-5 font-display text-[40px] sm:text-[56px] font-semibold leading-[1.1] tracking-tight">
@@ -78,22 +120,43 @@ export default async function HomePage() {
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-3.5">
-                <Link href="/cottages" className="btn-sand !py-3 !px-7">
-                  <span>Explore Our Cottages</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
+                {profile ? (
+                  <>
+                    <Link href="/reserve" className="btn-sand !py-3 !px-7">
+                      <span>Reserve a Cottage</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
 
-                <Link href="/walk-in" className="btn-outline-white !py-3 !px-7">
-                  <QrCode className="h-4 w-4" />
-                  <span>Pre-Register Walk-In</span>
-                </Link>
+                    <Link href="/portal" className="btn-outline-white !py-3 !px-7">
+                      <CalendarCheck2 className="h-4 w-4" />
+                      <span>Open My Portal</span>
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link href="/cottages" className="btn-sand !py-3 !px-7">
+                      <span>Explore Our Cottages</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+
+                    <Link href="/walk-in" className="btn-outline-white !py-3 !px-7">
+                      <QrCode className="h-4 w-4" />
+                      <span>Pre-Register Walk-In</span>
+                    </Link>
+                  </>
+                )}
               </div>
             </div>
           </div>
         </section>
 
         {/* FLOATING QUICK BOOKING & WALK-IN BAR */}
-        <HeroBookingBar sessions={sessions} categories={categories} cottages={cottages} />
+        <HeroBookingBar
+          sessions={sessions}
+          categories={categories}
+          cottages={cottages}
+          isLoggedIn={!!profile}
+        />
 
         {/* COMPACT LIVE SPRING STATUS & ANNOUNCEMENTS */}
         {(settings.water_condition_note || announcements.length > 0) && (
@@ -133,71 +196,165 @@ export default async function HomePage() {
           </section>
         )}
 
-        {/* SECTION 1: TWO WAYS TO VISIT */}
-        <section className="bg-canvas py-16">
-          <div className="mx-auto max-w-6xl px-6 lg:px-8">
-            <div className="mx-auto max-w-2xl text-center">
-              <p className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-teal-booking">
-                Designed for Calm Arrivals
-              </p>
-              <h2 className="mt-2 font-display text-[32px] sm:text-[38px] font-semibold leading-tight text-teal-deep">
-                Two Simple Ways to Visit
-              </h2>
-            </div>
-
-            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
-              {/* 01: Walk-In Pre-Registration */}
-              <div className="flex flex-col rounded-2xl border border-stone-line bg-white p-8 shadow-xs">
-                <div className="flex items-center justify-between">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-cream text-teal-booking">
-                    <QrCode className="h-6 w-6" />
+        {/* SECTION 1: PERSONALIZED MEMBER STRIP (LOGGED IN) OR TWO WAYS TO VISIT (PUBLIC) */}
+        {profile ? (
+          <section className="mx-auto max-w-6xl px-4 sm:px-6 pt-8 pb-12">
+            {pendingRes ? (
+              <div className="flex flex-col gap-5 rounded-2xl border border-[#E7CFA1] bg-[#FBF3E4] p-6 sm:p-7 md:flex-row md:items-center md:justify-between shadow-xs">
+                <div className="flex items-start gap-4">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#7D5211] shadow-2xs">
+                    <Hourglass className="h-5 w-5" />
                   </div>
-                  <span className="font-display text-[26px] font-semibold text-stone-line">
-                    01
-                  </span>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-[#7D5211]">
+                        Action Required
+                      </span>
+                      <StatusBadge status={pendingRes.status} className="!py-0.5" />
+                    </div>
+                    <h2 className="mt-1 font-display text-[22px] font-semibold text-teal-deep">
+                      Complete Deposit for {pendingRes.booking_ref}
+                    </h2>
+                    <p className="mt-1 text-[13.5px] text-teal-deep/80">
+                      {cottages.find((c) => c.id === pendingRes.cottage_id)?.name ?? 'Cottage'} ·{' '}
+                      {pendingRes.visit_date} · Required deposit:{' '}
+                      <strong>{formatPHP(Number(pendingRes.deposit_required))}</strong>
+                    </p>
+                  </div>
                 </div>
-                <h3 className="mt-5 font-display text-[24px] font-semibold text-teal-deep">
-                  Walk-In Pre-Registration
-                </h3>
-                <p className="mt-2.5 flex-1 text-[14.5px] leading-relaxed text-teal-deep/75">
-                  Skip peak-season queues by entering your group details online before reaching reception.
-                  Receive a queue reference and QR code; staff verify headcount, apply discounts, and
-                  confirm final admission at the desk.
-                </p>
-                <div className="mt-6">
-                  <Link href="/walk-in" className="btn-outline-sand w-full sm:w-auto">
-                    Start Walk-In Form
-                  </Link>
-                </div>
+                <Link href="/portal" className="btn-sand shrink-0 self-start md:self-center">
+                  Upload Deposit Proof
+                </Link>
               </div>
-
-              {/* 02: Advance Cottage Reservation */}
-              <div className="flex flex-col rounded-2xl border border-stone-line bg-white p-8 shadow-xs">
-                <div className="flex items-center justify-between">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-sand/12 text-sand">
-                    <CalendarCheck2 className="h-6 w-6" />
+            ) : upcomingRes ? (
+              <div className="flex flex-col gap-5 rounded-2xl border border-stone-line bg-white p-6 sm:p-7 md:flex-row md:items-center md:justify-between shadow-xs">
+                <div className="flex items-start gap-4">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-cream text-teal-booking">
+                    <CalendarCheck2 className="h-5 w-5" />
                   </div>
-                  <span className="font-display text-[26px] font-semibold text-stone-line">
-                    02
-                  </span>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-teal-booking">
+                        Your Upcoming Visit
+                      </span>
+                      <StatusBadge status={upcomingRes.status} className="!py-0.5" />
+                    </div>
+                    <h2 className="mt-1 font-display text-[22px] font-semibold text-teal-deep">
+                      {upcomingRes.booking_ref} ·{' '}
+                      {cottages.find((c) => c.id === upcomingRes.cottage_id)?.name ?? 'Cottage'}
+                    </h2>
+                    <p className="mt-1 text-[13.5px] text-teal-deep/75">
+                      {upcomingRes.visit_date} · {upcomingRes.total_guests} guests
+                      {unreadCount > 0 ? ` · ${unreadCount} unread alert(s)` : ''}
+                    </p>
+                  </div>
                 </div>
-                <h3 className="mt-5 font-display text-[24px] font-semibold text-teal-deep">
-                  Advance Cottage Reservation
-                </h3>
-                <p className="mt-2.5 flex-1 text-[14.5px] leading-relaxed text-teal-deep/75">
-                  Filter cottages by capacity, zone, and amenities for your chosen date and time session.
-                  Protected by a {settings.hold_expiry_minutes}-minute temporary hold and database-level
-                  double-booking locks while you complete your {settings.deposit_percent}% deposit.
-                </p>
-                <div className="mt-6">
-                  <Link href="/reserve" className="btn-sand w-full sm:w-auto">
+                <Link href="/portal" className="btn-teal shrink-0 self-start md:self-center">
+                  <QrCode className="h-4 w-4" />
+                  Open My Portal &amp; QR Pass
+                </Link>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-5 rounded-2xl border border-stone-line bg-white p-6 sm:p-7 md:flex-row md:items-center md:justify-between shadow-xs">
+                <div className="flex items-start gap-4">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-cream text-teal-booking">
+                    <Sparkles className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="font-display text-[22px] font-semibold text-teal-deep">
+                      Ready for your next spring visit, {firstName}?
+                    </h2>
+                    <p className="mt-1 text-[13.5px] text-teal-deep/75">
+                      Browse cottages with live availability or review your past visits and receipts
+                      anytime in your portal.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                  <Link href="/portal" className="btn-outline-sand !py-2.5 !px-5 !text-[13px]">
+                    My Portal
+                    {unreadCount > 0 && (
+                      <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-sand px-2 py-0.5 text-[11px] font-semibold text-white">
+                        <Bell className="h-3 w-3" /> {unreadCount}
+                      </span>
+                    )}
+                  </Link>
+                  <Link href="/cottages" className="btn-outline-sand !py-2.5 !px-5 !text-[13px]">
+                    Browse Cottages
+                  </Link>
+                  <Link href="/reserve" className="btn-sand !py-2.5 !px-5 !text-[13px]">
                     Reserve a Cottage
                   </Link>
                 </div>
               </div>
+            )}
+          </section>
+        ) : (
+          <section className="bg-canvas py-16">
+            <div className="mx-auto max-w-6xl px-6 lg:px-8">
+              <div className="mx-auto max-w-2xl text-center">
+                <p className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-teal-booking">
+                  Designed for Calm Arrivals
+                </p>
+                <h2 className="mt-2 font-display text-[32px] sm:text-[38px] font-semibold leading-tight text-teal-deep">
+                  Two Simple Ways to Visit
+                </h2>
+              </div>
+
+              <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
+                {/* 01: Walk-In Pre-Registration */}
+                <div className="flex flex-col rounded-2xl border border-stone-line bg-white p-8 shadow-xs">
+                  <div className="flex items-center justify-between">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-cream text-teal-booking">
+                      <QrCode className="h-6 w-6" />
+                    </div>
+                    <span className="font-display text-[26px] font-semibold text-stone-line">
+                      01
+                    </span>
+                  </div>
+                  <h3 className="mt-5 font-display text-[24px] font-semibold text-teal-deep">
+                    Walk-In Pre-Registration
+                  </h3>
+                  <p className="mt-2.5 flex-1 text-[14.5px] leading-relaxed text-teal-deep/75">
+                    Skip peak-season queues by entering your group details online before reaching reception.
+                    Receive a queue reference and QR code; staff verify headcount, apply discounts, and
+                    confirm final admission at the desk.
+                  </p>
+                  <div className="mt-6">
+                    <Link href="/walk-in" className="btn-outline-sand w-full sm:w-auto">
+                      Start Walk-In Form
+                    </Link>
+                  </div>
+                </div>
+
+                {/* 02: Advance Cottage Reservation */}
+                <div className="flex flex-col rounded-2xl border border-stone-line bg-white p-8 shadow-xs">
+                  <div className="flex items-center justify-between">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-sand/12 text-sand">
+                      <CalendarCheck2 className="h-6 w-6" />
+                    </div>
+                    <span className="font-display text-[26px] font-semibold text-stone-line">
+                      02
+                    </span>
+                  </div>
+                  <h3 className="mt-5 font-display text-[24px] font-semibold text-teal-deep">
+                    Advance Cottage Reservation
+                  </h3>
+                  <p className="mt-2.5 flex-1 text-[14.5px] leading-relaxed text-teal-deep/75">
+                    Filter cottages by capacity, zone, and amenities for your chosen date and time session.
+                    Protected by a {settings.hold_expiry_minutes}-minute temporary hold and database-level
+                    double-booking locks while you complete your {settings.deposit_percent}% deposit.
+                  </p>
+                  <div className="mt-6">
+                    <Link href="/reserve" className="btn-sand w-full sm:w-auto">
+                      Reserve a Cottage
+                    </Link>
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* SECTION 2: LIVING MOUNTAIN SPRING (REVERSED: TEXT LEFT, PHOTO RIGHT) */}
         <section id="natural-spring" className="border-y border-stone-line bg-white py-20">
@@ -363,7 +520,7 @@ export default async function HomePage() {
         <ContactInquiryForm settings={settings} />
       </main>
 
-      <SiteFooter settings={settings} />
+      <SiteFooter settings={settings} profile={profile} />
     </div>
   );
 }

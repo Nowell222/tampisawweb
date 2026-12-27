@@ -20,6 +20,7 @@ interface RatesAndPoliciesTabsProps {
   admissionRules: AdmissionRateRule[];
   cottages: Cottage[];
   cottageRules: CottageRateRule[];
+  embedded?: boolean;
 }
 
 type MainTab = 'entrance' | 'cottages' | 'policies' | 'payments';
@@ -31,6 +32,7 @@ export function RatesAndPoliciesTabs({
   admissionRules,
   cottages,
   cottageRules,
+  embedded = false,
 }: RatesAndPoliciesTabsProps) {
   const [tab, setTab] = useState<MainTab>('entrance');
   const [season, setSeason] = useState<SeasonType>('regular');
@@ -68,8 +70,15 @@ export function RatesAndPoliciesTabs({
   }
 
   return (
-    <section id="rates-policies" className="border-y border-stone-line bg-white py-20">
-      <div className="mx-auto max-w-[1320px] px-6 lg:px-12">
+    <section
+      id="rates-policies"
+      className={
+        embedded
+          ? 'rounded-2xl border border-stone-line bg-white py-8 shadow-xs'
+          : 'border-y border-stone-line bg-white py-20'
+      }
+    >
+      <div className={embedded ? 'px-5 sm:px-7' : 'mx-auto max-w-[1320px] px-6 lg:px-12'}>
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-teal-booking">
             Live Resort Configuration · {settings.currency}

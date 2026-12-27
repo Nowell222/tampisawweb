@@ -37,11 +37,15 @@ export function SiteHeader({ settings, profile, transparentOnHero = false }: Sit
     router.refresh();
   }
 
+  const firstName = profile
+    ? (profile.full_name || profile.email || 'Account').split(' ')[0]
+    : null;
+
   const navLinks = [
     { href: '/#natural-spring', label: 'The Spring' },
     { href: '/cottages', label: 'Cottages' },
     { href: '/#rates-policies', label: 'Rates & Policies' },
-    { href: '/walk-in', label: 'Walk-In Queue' },
+    ...(!profile ? [{ href: '/walk-in', label: 'Walk-In Queue' }] : []),
     { href: '/#contact', label: 'Contact' },
   ];
 
@@ -131,14 +135,19 @@ export function SiteHeader({ settings, profile, transparentOnHero = false }: Sit
               <div className="hidden sm:flex items-center gap-2.5">
                 <Link
                   href="/portal"
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12.5px] font-medium transition ${
-                    isTransparent
-                      ? 'text-white/90 hover:bg-white/10'
-                      : 'text-teal-deep/85 hover:bg-cream'
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold transition ${
+                    pathname === '/portal'
+                      ? isTransparent
+                        ? 'bg-white/20 text-white'
+                        : 'bg-cream text-teal-booking'
+                      : isTransparent
+                        ? 'text-white/95 hover:bg-white/10'
+                        : 'text-teal-deep/85 hover:bg-cream'
                   }`}
                 >
                   <User className="h-3.5 w-3.5" />
-                  <span className="hidden md:inline">My Portal</span>
+                  <span className="hidden md:inline">Hi, {firstName}</span>
+                  <span className="md:hidden">Portal</span>
                 </Link>
                 {(profile.role === 'staff' || profile.role === 'admin') && (
                   <Link
@@ -272,13 +281,23 @@ export function SiteHeader({ settings, profile, transparentOnHero = false }: Sit
               )}
 
               <div className="grid grid-cols-2 gap-3 pt-2">
-                <Link
-                  href="/walk-in"
-                  onClick={() => setMobileOpen(false)}
-                  className="btn-outline-sand text-center !px-3 !py-2.5 !text-[13px]"
-                >
-                  Walk-in Queue
-                </Link>
+                {profile ? (
+                  <Link
+                    href="/portal"
+                    onClick={() => setMobileOpen(false)}
+                    className="btn-outline-sand text-center !px-3 !py-2.5 !text-[13px]"
+                  >
+                    My Portal
+                  </Link>
+                ) : (
+                  <Link
+                    href="/walk-in"
+                    onClick={() => setMobileOpen(false)}
+                    className="btn-outline-sand text-center !px-3 !py-2.5 !text-[13px]"
+                  >
+                    Walk-in Queue
+                  </Link>
+                )}
                 <Link
                   href="/reserve"
                   onClick={() => setMobileOpen(false)}

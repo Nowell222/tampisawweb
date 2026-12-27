@@ -47,7 +47,7 @@ export default async function StaffPortalPage() {
             </Link>
           </div>
         </main>
-        <SiteFooter settings={data.settings} />
+        <SiteFooter settings={data.settings} profile={profile} />
       </div>
     );
   }
@@ -109,7 +109,7 @@ export default async function StaffPortalPage() {
         </section>
       </main>
 
-      <SiteFooter settings={data.settings} />
+      <SiteFooter settings={data.settings} profile={profile} />
     </div>
   );
 }

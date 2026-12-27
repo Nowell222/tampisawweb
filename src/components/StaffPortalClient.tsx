@@ -1071,7 +1071,83 @@ export function StaffPortalClient({
       {/* TAB 1: RECEPTION WALK-IN QUEUE                                 */}
       {/* ============================================================== */}
       {tab === 'queue' && (
-        <div className="overflow-x-auto rounded-2xl border border-stone-line bg-white shadow-xs">
+        <>
+          {/* Mobile Stacked Queue Cards */}
+          <div className="md:hidden space-y-3">
+            {filteredWalkins.length === 0 ? (
+              <div className="rounded-2xl border border-stone-line bg-white p-8 text-center text-teal-deep/60 shadow-xs">
+                No walk-in submissions matching your search.
+              </div>
+            ) : (
+              filteredWalkins.map((w) => (
+                <div
+                  key={w.id}
+                  className="rounded-2xl border border-stone-line bg-white p-5 shadow-xs space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span className="font-display text-[20px] font-semibold text-teal-deep">
+                        Queue #{w.queue_number}
+                      </span>
+                      <span className="block text-[11.5px] text-teal-deep/60">{w.reference_no}</span>
+                    </div>
+                    <StatusBadge status={w.status} />
+                  </div>
+
+                  <div className="text-[13.5px] space-y-1">
+                    <p className="font-semibold text-teal-deep">{w.representative_name}</p>
+                    <a
+                      href={`tel:${w.phone.replace(/\s+/g, '')}`}
+                      className="text-[12.5px] text-teal-booking hover:underline"
+                    >
+                      {w.phone}
+                    </a>
+                    <p className="text-[12.5px] text-teal-deep/70">
+                      {w.visit_date} · {sessionById(w.session_id)?.name} · {w.arrival_window}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between rounded-xl bg-canvas/65 px-3 py-2 text-[13px]">
+                    <span>
+                      <strong>{w.total_guests} guests</strong>
+                      {w.preferred_cottage_id
+                        ? ` · Pref: ${cottageById(w.preferred_cottage_id)?.code}`
+                        : ''}
+                    </span>
+                    <strong className="text-teal-deep">
+                      {formatPHP(Number(w.estimated_total))}
+                    </strong>
+                  </div>
+
+                  <div className="flex gap-2">
+                    {w.status === 'waiting' && (
+                      <button
+                        type="button"
+                        onClick={() => handleCallQueue(w)}
+                        className="btn-outline-sand flex-1 !px-3 !py-2.5 !text-[12.5px]"
+                      >
+                        Call
+                      </button>
+                    )}
+                    {['submitted', 'waiting', 'called', 'verifying', 'awaiting_payment'].includes(
+                      w.status
+                    ) && (
+                      <button
+                        type="button"
+                        onClick={() => openVerifyDrawer(w)}
+                        className="btn-sand flex-1 !px-3 !py-2.5 !text-[12.5px]"
+                      >
+                        Verify &amp; Admit
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Queue Table */}
+          <div className="hidden md:block overflow-x-auto rounded-2xl border border-stone-line bg-white shadow-xs">
           <table className="w-full min-w-[820px] text-left border-collapse">
             <thead>
               <tr className="border-b border-stone-line bg-canvas/60 text-[11px] uppercase tracking-[0.14em] text-teal-deep/70">
@@ -1152,6 +1228,7 @@ export function StaffPortalClient({
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       {/* ============================================================== */}
@@ -1297,7 +1374,62 @@ export function StaffPortalClient({
             <h2 className="font-display text-[22px] font-semibold mb-4">
               Currently Admitted Groups ({activeVisits.length})
             </h2>
-            <div className="overflow-x-auto rounded-2xl border border-stone-line bg-white shadow-xs">
+
+            {/* Mobile Stacked Active Visit Cards */}
+            <div className="md:hidden space-y-3">
+              {activeVisits.length === 0 ? (
+                <div className="rounded-2xl border border-stone-line bg-white p-7 text-center text-teal-deep/60 shadow-xs">
+                  No groups currently admitted inside the resort.
+                </div>
+              ) : (
+                activeVisits.map((v) => (
+                  <div
+                    key={v.id}
+                    className="rounded-2xl border border-stone-line bg-white p-5 shadow-xs space-y-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-teal-booking">
+                          {v.visit_ref}
+                        </p>
+                        <p className="font-semibold text-[16px] text-teal-deep">{v.guest_name}</p>
+                        <p className="text-[12.5px] text-teal-deep/70">
+                          {v.total_guests} guests · {sessionById(v.session_id)?.name}
+                        </p>
+                      </div>
+                      <span className="rounded-full bg-cream px-2.5 py-1 text-[11.5px] font-semibold text-teal-deep">
+                        {new Date(v.actual_checkin_at).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between rounded-xl bg-canvas/65 px-3 py-2 text-[13px]">
+                      <span>
+                        {v.cottage_id
+                          ? `${cottageById(v.cottage_id)?.name} (${cottageById(v.cottage_id)?.code})`
+                          : 'General Admission'}
+                      </span>
+                      <strong>{formatPHP(Number(v.final_total))}</strong>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCheckoutTarget(v);
+                        setOvertimeFee('0');
+                        setCheckoutNotes('');
+                      }}
+                      className="btn-outline-sand w-full !py-2.5 !text-[12.5px]"
+                    >
+                      <LogOut className="h-3.5 w-3.5" /> Check Out
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Desktop Active Visits Table */}
+            <div className="hidden md:block overflow-x-auto rounded-2xl border border-stone-line bg-white shadow-xs">
               <table className="w-full min-w-[740px] text-left border-collapse">
                 <thead>
                   <tr className="border-b border-stone-line bg-canvas/60 text-[11px] uppercase tracking-[0.14em] text-teal-deep/70">

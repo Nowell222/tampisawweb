@@ -49,7 +49,7 @@ export default async function AdminPortalPage() {
             </div>
           </div>
         </main>
-        <SiteFooter settings={data.settings} />
+        <SiteFooter settings={data.settings} profile={profile} />
       </div>
     );
   }
@@ -107,7 +107,7 @@ export default async function AdminPortalPage() {
         </section>
       </main>
 
-      <SiteFooter settings={data.settings} />
+      <SiteFooter settings={data.settings} profile={profile} />
     </div>
   );
 }

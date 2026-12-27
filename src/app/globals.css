@@ -176,6 +176,15 @@ body {
   box-shadow: 0 0 0 3px rgba(31, 110, 102, 0.14);
 }
 
+/* Hide native scrollbar on swipeable mobile carousels */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Clean print layout for System Payment Acknowledgements & Admission Passes */
 @media print {
   .no-print {

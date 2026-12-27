@@ -61,7 +61,7 @@ export default async function WalkInPage({
         </section>
       </main>
 
-      <SiteFooter settings={data.settings} />
+      <SiteFooter settings={data.settings} profile={profile} />
     </div>
   );
 }

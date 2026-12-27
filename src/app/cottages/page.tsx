@@ -1,6 +1,11 @@
-import { getCurrentUserProfile, getPublicResortData } from '@/lib/resort-data';
+import {
+  getCurrentUserProfile,
+  getPublicResortData,
+  getUserUnreadNotificationCount,
+} from '@/lib/resort-data';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
+import { CustomerAppShell } from '@/components/CustomerAppShell';
 import { CottageCatalogueClient } from '@/components/CottageCatalogueClient';
 
 export const dynamic = 'force-dynamic';
@@ -10,11 +15,33 @@ export default async function CottagesPage({
 }: {
   searchParams: Promise<{ category?: string }>;
 }) {
-  const [{ category }, data, { profile }] = await Promise.all([
+  const [{ category }, data, { userId, profile }] = await Promise.all([
     searchParams,
     getPublicResortData(),
     getCurrentUserProfile(),
   ]);
+
+  if (userId && profile) {
+    const unreadCount = await getUserUnreadNotificationCount(userId);
+    return (
+      <CustomerAppShell
+        settings={data.settings}
+        profile={profile}
+        title="Cottages"
+        subtitle="Browse live availability and session rates"
+        unreadCount={unreadCount}
+        activeNav="cottages"
+      >
+        <CottageCatalogueClient
+          cottages={data.cottages}
+          sessions={data.sessions}
+          specialDates={data.specialDates}
+          cottageRules={data.cottageRules}
+          initialCategory={category || 'All'}
+        />
+      </CustomerAppShell>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-canvas text-teal-deep">
@@ -48,7 +75,7 @@ export default async function CottagesPage({
         </section>
       </main>
 
-      <SiteFooter settings={data.settings} />
+      <SiteFooter settings={data.settings} profile={profile} />
     </div>
   );
 }

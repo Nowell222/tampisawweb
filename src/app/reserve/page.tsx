@@ -1,6 +1,11 @@
-import { getCurrentUserProfile, getPublicResortData } from '@/lib/resort-data';
+import {
+  getCurrentUserProfile,
+  getPublicResortData,
+  getUserUnreadNotificationCount,
+} from '@/lib/resort-data';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
+import { CustomerAppShell } from '@/components/CustomerAppShell';
 import { ReservationFlowClient } from '@/components/ReservationFlowClient';
 
 export const dynamic = 'force-dynamic';
@@ -21,6 +26,37 @@ export default async function ReservePage({
     if (k.startsWith('g_') && v) {
       initialCounts[k.slice(2)] = Math.max(0, Number(v) || 0);
     }
+  }
+
+  if (userId && profile) {
+    const unreadCount = await getUserUnreadNotificationCount(userId);
+    return (
+      <CustomerAppShell
+        settings={data.settings}
+        profile={profile}
+        title="Reserve a Cottage"
+        subtitle={`Lock your cottage with a ${data.settings.hold_expiry_minutes}-minute temporary hold`}
+        unreadCount={unreadCount}
+        activeNav="reserve"
+      >
+        <ReservationFlowClient
+          settings={data.settings}
+          categories={data.categories}
+          sessions={data.sessions}
+          specialDates={data.specialDates}
+          admissionRules={data.admissionRules}
+          cottages={data.cottages}
+          cottageRules={data.cottageRules}
+          profile={profile}
+          userId={userId}
+          initialDate={params.date}
+          initialSessionId={params.session ? Number(params.session) : undefined}
+          initialCottageId={params.cottage ? Number(params.cottage) : null}
+          initialCounts={Object.keys(initialCounts).length > 0 ? initialCounts : undefined}
+          hasBottomNav
+        />
+      </CustomerAppShell>
+    );
   }
 
   return (
@@ -63,7 +99,7 @@ export default async function ReservePage({
         </section>
       </main>
 
-      <SiteFooter settings={data.settings} />
+      <SiteFooter settings={data.settings} profile={profile} />
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { CheckCircle2, Lock, Mail, Phone, User } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 
-export function AuthForm({ nextPath = '/portal' }: { nextPath?: string }) {
+export function AuthForm({ nextPath }: { nextPath?: string }) {
   const router = useRouter();
   const [mode, setMode] = useState<'signin' | 'register' | 'reset'>('signin');
   const [fullName, setFullName] = useState('');
@@ -28,16 +28,31 @@ export function AuthForm({ nextPath = '/portal' }: { nextPath?: string }) {
     const supabase = createClient();
 
     if (mode === 'signin') {
-      const { error: err } = await supabase.auth.signInWithPassword({
+      const { data, error: err } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
       });
-      setLoading(false);
       if (err) {
+        setLoading(false);
         setError(err.message);
         return;
       }
-      router.push(nextPath || '/portal');
+
+      let dest = '/portal';
+      if (nextPath && nextPath !== '/' && nextPath !== '/login') {
+        dest = nextPath;
+      } else if (data.user?.id) {
+        const { data: prof } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('id', data.user.id)
+          .maybeSingle();
+        if (prof?.role === 'admin') dest = '/admin';
+        else if (prof?.role === 'staff') dest = '/staff';
+      }
+
+      setLoading(false);
+      router.push(dest);
       router.refresh();
       return;
     }
@@ -71,7 +86,8 @@ export function AuthForm({ nextPath = '/portal' }: { nextPath?: string }) {
       }
 
       if (data.session) {
-        router.push(nextPath || '/portal');
+        const dest = nextPath && nextPath !== '/' && nextPath !== '/login' ? nextPath : '/portal';
+        router.push(dest);
         router.refresh();
       } else {
         setMessage(

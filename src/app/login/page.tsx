@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { redirect } from 'next/navigation';
 import { getCurrentUserProfile, getPublicResortData } from '@/lib/resort-data';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
@@ -16,6 +17,16 @@ export default async function LoginPage({
     getPublicResortData(),
     getCurrentUserProfile(),
   ]);
+
+  if (profile) {
+    const dest =
+      profile.role === 'admin'
+        ? '/admin'
+        : profile.role === 'staff'
+          ? '/staff'
+          : '/portal';
+    redirect(dest);
+  }
 
   return (
     <div className="min-h-screen bg-canvas text-teal-deep">
@@ -47,13 +58,13 @@ export default async function LoginPage({
             </div>
 
             <div className="lg:col-span-6">
-              <AuthForm nextPath={next || '/portal'} />
+              <AuthForm nextPath={next} />
             </div>
           </div>
         </div>
       </main>
 
-      <SiteFooter settings={data.settings} />
+      <SiteFooter settings={data.settings} profile={profile} />
     </div>
   );
 }

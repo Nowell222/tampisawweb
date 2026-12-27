@@ -1,9 +1,19 @@
 import Link from 'next/link';
 import { MapPin, Phone, Mail, Clock } from 'lucide-react';
 import { TampisawCrest } from '@/components/TampisawCrest';
-import type { ResortSettings } from '@/types/resort';
+import type { Profile, ResortSettings } from '@/types/resort';
 
-export function SiteFooter({ settings }: { settings: ResortSettings }) {
+export function SiteFooter({
+  settings,
+  profile = null,
+}: {
+  settings: ResortSettings;
+  profile?: Profile | null;
+}) {
+  const isLoggedIn = !!profile;
+  const isStaff = profile?.role === 'staff' || profile?.role === 'admin';
+  const isAdmin = profile?.role === 'admin';
+
   return (
     <footer className="no-print bg-teal-deep text-white">
       <div className="mx-auto max-w-[1440px] px-6 py-14 lg:px-12">
@@ -14,14 +24,21 @@ export function SiteFooter({ settings }: { settings: ResortSettings }) {
               Plan Your Natural Spring Getaway
             </h2>
             <p className="mt-1.5 max-w-xl text-[14px] text-white/75">
-              Pre-register online for faster walk-in reception check-in, or reserve a springfront
-              cottage with live availability and transparent session rates.
+              {isLoggedIn
+                ? 'Manage your upcoming reservations and QR check-in passes from your portal, or book another cottage session online.'
+                : 'Pre-register online for faster walk-in reception check-in, or reserve a springfront cottage with live availability and transparent session rates.'}
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">
-            <Link href="/walk-in" className="btn-outline-white !py-2.5 !px-5 !text-[13px]">
-              Walk-In Pre-Register
-            </Link>
+            {isLoggedIn ? (
+              <Link href="/portal" className="btn-outline-white !py-2.5 !px-5 !text-[13px]">
+                Open My Portal
+              </Link>
+            ) : (
+              <Link href="/walk-in" className="btn-outline-white !py-2.5 !px-5 !text-[13px]">
+                Walk-In Pre-Register
+              </Link>
+            )}
             <Link href="/reserve" className="btn-sand !py-2.5 !px-5 !text-[13px]">
               Reserve a Cottage
             </Link>
@@ -122,17 +139,19 @@ export function SiteFooter({ settings }: { settings: ResortSettings }) {
             </ul>
           </div>
 
-          {/* Col 4: Services & Staff */}
+          {/* Col 4: Services & Account */}
           <div>
             <h3 className="text-[12px] font-semibold uppercase tracking-[0.12em] text-white/55 mb-4">
-              Services &amp; Staff
+              {isLoggedIn ? 'Services & Account' : 'Guest Services'}
             </h3>
             <ul className="space-y-2.5 text-[14px] text-white/85">
-              <li>
-                <Link href="/walk-in" className="hover:text-white hover:underline">
-                  Walk-In Queue
-                </Link>
-              </li>
+              {!isLoggedIn && (
+                <li>
+                  <Link href="/walk-in" className="hover:text-white hover:underline">
+                    Walk-In Queue
+                  </Link>
+                </li>
+              )}
               <li>
                 <Link href="/reserve" className="hover:text-white hover:underline">
                   Advance Reservation
@@ -140,19 +159,23 @@ export function SiteFooter({ settings }: { settings: ResortSettings }) {
               </li>
               <li>
                 <Link href="/portal" className="hover:text-white hover:underline">
-                  Guest Portal
+                  {isLoggedIn ? 'My Portal' : 'Guest Portal'}
                 </Link>
               </li>
-              <li>
-                <Link href="/staff" className="hover:text-white hover:underline">
-                  Reception Desk →
-                </Link>
-              </li>
-              <li>
-                <Link href="/admin" className="hover:text-white hover:underline">
-                  Manager Admin →
-                </Link>
-              </li>
+              {isStaff && (
+                <li>
+                  <Link href="/staff" className="hover:text-white hover:underline">
+                    Reception Desk →
+                  </Link>
+                </li>
+              )}
+              {isAdmin && (
+                <li>
+                  <Link href="/admin" className="hover:text-white hover:underline">
+                    Manager Admin →
+                  </Link>
+                </li>
+              )}
             </ul>
           </div>
         </div>

@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   Upload,
   Users,
+  X,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import {
@@ -58,6 +59,7 @@ interface ReservationFlowClientProps {
   initialSessionId?: number;
   initialCottageId?: number | null;
   initialCounts?: Record<string, number>;
+  hasBottomNav?: boolean;
 }
 
 export function ReservationFlowClient({
@@ -74,6 +76,7 @@ export function ReservationFlowClient({
   initialSessionId,
   initialCottageId = null,
   initialCounts,
+  hasBottomNav = false,
 }: ReservationFlowClientProps) {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [visitDate, setVisitDate] = useState(initialDate || getTodayManilaISO());
@@ -116,6 +119,7 @@ export function ReservationFlowClient({
 
   // Summary expandable disclosures
   const [showAdmissionDetails, setShowAdmissionDetails] = useState(true);
+  const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
 
   // Step 2: Guest Details & Hold Submission
   const [guestName, setGuestName] = useState(profile?.full_name ?? '');
@@ -384,7 +388,7 @@ export function ReservationFlowClient({
   const ss = String(secondsLeft % 60).padStart(2, '0');
 
   return (
-    <div className="space-y-7">
+    <div className={`space-y-7 ${step < 3 ? 'pb-24 lg:pb-0' : ''}`}>
       {/* Editable Top Search Card */}
       {step < 3 && (
         <div className="rounded-2xl border border-stone-line bg-white p-5 sm:p-6 shadow-xs">
@@ -1225,10 +1229,10 @@ export function ReservationFlowClient({
         </div>
 
         {/* ============================================================== */}
-        {/* PERSISTENT RIGHT-HAND BOOKING SUMMARY SIDEBAR                  */}
+        {/* PERSISTENT RIGHT-HAND BOOKING SUMMARY SIDEBAR (DESKTOP)        */}
         {/* ============================================================== */}
         {step < 3 && (
-          <aside className="lg:col-span-4 lg:sticky lg:top-[96px] space-y-5">
+          <aside className="hidden lg:block lg:col-span-4 lg:sticky lg:top-[96px] space-y-5">
             <div className="overflow-hidden rounded-2xl border border-stone-line bg-white shadow-sm">
               <div className="bg-teal-deep px-6 py-5 text-white">
                 <div className="flex items-center justify-between">
@@ -1351,6 +1355,149 @@ export function ReservationFlowClient({
           </aside>
         )}
       </div>
+
+      {/* MOBILE STICKY BOTTOM SUMMARY BAR */}
+      {step < 3 && (
+        <div
+          className={`lg:hidden no-print fixed inset-x-0 z-30 border-t border-stone-line bg-white/95 px-4 py-3 backdrop-blur-md shadow-[0_-6px_20px_rgba(22,48,43,0.08)] ${
+            hasBottomNav ? 'bottom-16' : 'bottom-0'
+          }`}
+        >
+          <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileSummaryOpen(true)}
+              className="text-left min-w-0 cursor-pointer"
+            >
+              <p className="font-display text-[20px] font-semibold leading-none text-teal-deep">
+                {formatPHP(pricing.totalAmount)}
+              </p>
+              <p className="mt-0.5 truncate text-[11.5px] font-medium text-teal-booking">
+                {pricing.cottageLine ? pricing.cottageLine.name : 'Pick a cottage'} · View breakdown
+              </p>
+            </button>
+
+            {step === 1 && selectedCottageId ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setStep(2);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="btn-sand shrink-0 !py-2.5 !px-5 !text-[12.5px]"
+              >
+                Continue →
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setMobileSummaryOpen(true)}
+                className="btn-outline-sand shrink-0 !py-2 !px-4 !text-[12.5px]"
+              >
+                Summary
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* MOBILE SLIDE-UP BOOKING SUMMARY SHEET */}
+      {mobileSummaryOpen && step < 3 && (
+        <div className="lg:hidden fixed inset-0 z-50 flex items-end bg-black/50 backdrop-blur-xs">
+          <div className="w-full max-h-[85vh] overflow-y-auto rounded-t-3xl bg-white p-6 space-y-5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-stone-line pb-3">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-teal-booking">
+                  Booking Summary
+                </p>
+                <p className="font-display text-[24px] font-semibold text-teal-deep">
+                  {formatPHP(pricing.totalAmount)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileSummaryOpen(false)}
+                aria-label="Close summary"
+                className="rounded-full p-2 text-teal-deep/70 hover:bg-canvas cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4 text-[13.5px]">
+              <p className="text-[12.5px] text-teal-deep/70">
+                {visitDate} · {pricing.session?.name} · {pricing.seasonLabel}
+              </p>
+
+              <div className="rounded-xl bg-canvas/70 p-3.5 space-y-1.5">
+                <p className="font-semibold text-teal-deep">
+                  Admission ({pricing.totalGuests} guests) — {formatPHP(pricing.admissionSubtotal)}
+                </p>
+                {pricing.admissionLines.map((line) => (
+                  <div key={line.categoryId} className="flex justify-between text-[12.5px] text-teal-deep/80">
+                    <span>
+                      {line.count} × {line.name} ({formatPHP(line.unitPrice)})
+                    </span>
+                    <span className="font-medium">{formatPHP(line.subtotal)}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex items-start justify-between border-t border-stone-line pt-3">
+                <div>
+                  <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-deep/55">
+                    Selected Cottage
+                  </span>
+                  <p className="font-semibold text-teal-deep">
+                    {pricing.cottageLine
+                      ? `${pricing.cottageLine.name} (${pricing.cottageLine.code})`
+                      : 'No cottage selected yet'}
+                  </p>
+                </div>
+                <strong>{formatPHP(pricing.cottageSubtotal)}</strong>
+              </div>
+
+              <div className="border-t border-stone-line pt-3 space-y-1.5">
+                <div className="flex justify-between font-semibold text-[15px]">
+                  <span>Estimated Total</span>
+                  <span>{formatPHP(pricing.totalAmount)}</span>
+                </div>
+                <div className="flex justify-between text-teal-booking font-semibold">
+                  <span>Deposit Due ({settings.deposit_percent}%)</span>
+                  <span>{formatPHP(pricing.depositRequired)}</span>
+                </div>
+                <div className="flex justify-between text-[12.5px] text-teal-deep/65">
+                  <span>Balance at Reception</span>
+                  <span>{formatPHP(pricing.balanceOnArrival)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setMobileSummaryOpen(false)}
+                className="btn-outline-sand flex-1 !py-2.5"
+              >
+                Close
+              </button>
+              {step === 1 && selectedCottageId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileSummaryOpen(false);
+                    setStep(2);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="btn-sand flex-1 !py-2.5"
+                >
+                  Continue →
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

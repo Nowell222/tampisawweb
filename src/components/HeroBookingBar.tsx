@@ -10,9 +10,15 @@ interface HeroBookingBarProps {
   sessions: TimeSession[];
   categories: GuestCategory[];
   cottages: Cottage[];
+  isLoggedIn?: boolean;
 }
 
-export function HeroBookingBar({ sessions, categories, cottages }: HeroBookingBarProps) {
+export function HeroBookingBar({
+  sessions,
+  categories,
+  cottages,
+  isLoggedIn = false,
+}: HeroBookingBarProps) {
   const router = useRouter();
   const [mode, setMode] = useState<'reserve' | 'walkin'>('reserve');
   const [visitDate, setVisitDate] = useState(() => getTodayManilaISO());
@@ -49,7 +55,8 @@ export function HeroBookingBar({ sessions, categories, cottages }: HeroBookingBa
       if (v > 0) qs.set(`g_${k}`, String(v));
     }
     if (cottageId) qs.set('cottage', cottageId);
-    router.push(mode === 'reserve' ? `/reserve?${qs.toString()}` : `/walk-in?${qs.toString()}`);
+    const target = isLoggedIn || mode === 'reserve' ? '/reserve' : '/walk-in';
+    router.push(`${target}?${qs.toString()}`);
   }
 
   return (
@@ -58,37 +65,45 @@ export function HeroBookingBar({ sessions, categories, cottages }: HeroBookingBa
       className="relative z-30 mx-auto -mt-16 max-w-6xl px-4 sm:px-6"
     >
       <div className="rounded-2xl border border-stone-line bg-white p-5 sm:p-6 shadow-xl">
-        {/* Segmented Pill Mode Switcher */}
+        {/* Segmented Pill Mode Switcher (or locked label when logged in) */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-full border border-stone-line bg-canvas p-1">
-            <button
-              type="button"
-              onClick={() => setMode('reserve')}
-              className={`rounded-full px-4 py-1.5 text-[13px] font-semibold transition cursor-pointer ${
-                mode === 'reserve'
-                  ? 'bg-teal-deep text-white shadow-xs'
-                  : 'text-teal-deep/70 hover:text-teal-deep'
-              }`}
-            >
-              Advance Reservation
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode('walkin')}
-              className={`rounded-full px-4 py-1.5 text-[13px] font-semibold transition cursor-pointer ${
-                mode === 'walkin'
-                  ? 'bg-teal-deep text-white shadow-xs'
-                  : 'text-teal-deep/70 hover:text-teal-deep'
-              }`}
-            >
-              Walk-In Queue
-            </button>
-          </div>
+          {isLoggedIn ? (
+            <div className="inline-flex items-center gap-2 rounded-full border border-stone-line bg-cream px-4 py-1.5 text-[13px] font-semibold text-teal-deep">
+              <span>Advance Cottage Reservation</span>
+            </div>
+          ) : (
+            <div className="inline-flex rounded-full border border-stone-line bg-canvas p-1">
+              <button
+                type="button"
+                onClick={() => setMode('reserve')}
+                className={`rounded-full px-4 py-1.5 text-[13px] font-semibold transition cursor-pointer ${
+                  mode === 'reserve'
+                    ? 'bg-teal-deep text-white shadow-xs'
+                    : 'text-teal-deep/70 hover:text-teal-deep'
+                }`}
+              >
+                Advance Reservation
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('walkin')}
+                className={`rounded-full px-4 py-1.5 text-[13px] font-semibold transition cursor-pointer ${
+                  mode === 'walkin'
+                    ? 'bg-teal-deep text-white shadow-xs'
+                    : 'text-teal-deep/70 hover:text-teal-deep'
+                }`}
+              >
+                Walk-In Queue
+              </button>
+            </div>
+          )}
 
           <p className="text-[12.5px] text-teal-deep/65">
-            {mode === 'reserve'
-              ? 'Lock a cottage slot online with live availability.'
-              : 'Skip the paper queue — get a QR reference before arriving.'}
+            {isLoggedIn
+              ? 'Book directly with live cottage availability and instant hold.'
+              : mode === 'reserve'
+                ? 'Lock a cottage slot online with live availability.'
+                : 'Skip the paper queue — get a QR reference before arriving.'}
           </p>
         </div>
 
@@ -214,7 +229,7 @@ export function HeroBookingBar({ sessions, categories, cottages }: HeroBookingBa
               className="mb-1.5 flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75"
             >
               <Home className="h-3.5 w-3.5 text-teal-booking" />
-              {mode === 'reserve' ? 'Cottage' : 'Preferred'}
+              {isLoggedIn || mode === 'reserve' ? 'Cottage' : 'Preferred'}
             </label>
             <select
               id="bar-cottage"
@@ -234,7 +249,7 @@ export function HeroBookingBar({ sessions, categories, cottages }: HeroBookingBa
           {/* 5. Terracotta Submit Pill */}
           <div className="sm:col-span-2 lg:col-span-2">
             <button type="submit" className="btn-sand w-full !py-[0.72rem] !px-4 !text-[13px]">
-              {mode === 'reserve' ? 'Check Availability' : 'Get Queue Pass'}
+              {isLoggedIn || mode === 'reserve' ? 'Check Availability' : 'Get Queue Pass'}
             </button>
           </div>
         </form>

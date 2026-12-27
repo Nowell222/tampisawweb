@@ -49,6 +49,16 @@ export async function getCurrentUserProfile(): Promise<{
   };
 }
 
+export async function getUserUnreadNotificationCount(userId: string): Promise<number> {
+  const supabase = await createClient();
+  const { count } = await supabase
+    .from('notifications')
+    .select('*', { count: 'exact', head: true })
+    .eq('user_id', userId)
+    .eq('is_read', false);
+  return count ?? 0;
+}
+
 export async function getPublicResortData(): Promise<PublicResortData> {
   const supabase = await createClient();
 
