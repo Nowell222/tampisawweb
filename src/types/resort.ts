@@ -194,33 +194,6 @@ export interface CottageRateRule {
   notes: string;
 }
 
-export interface Addon {
-  id: number;
-  code: string;
-  name: string;
-  category: 'spa_wellness' | 'dining' | 'equipment' | 'experience';
-  description: string;
-  inclusions: string[];
-  pricing_mode: 'per_person' | 'per_stay' | 'per_session';
-  price: number;
-  image_url: string;
-  requires_service_slot: boolean;
-  is_active: boolean;
-  sort_order: number;
-}
-
-export interface SelectedAddonItem {
-  addonId: number;
-  code: string;
-  name: string;
-  category: Addon['category'];
-  pricingMode: Addon['pricing_mode'];
-  quantity: number;
-  serviceSlot?: string;
-  unitPrice: number;
-  subtotal: number;
-}
-
 export interface CottageAvailabilityRow {
   cottage_id: number;
   is_available: boolean;
@@ -242,7 +215,6 @@ export interface WalkinSubmission {
   guest_breakdown: Record<string, number>;
   total_guests: number;
   preferred_cottage_id: number | null;
-  selected_addons: SelectedAddonItem[];
   special_notes: string;
   policy_acknowledged: boolean;
   estimated_breakdown: Record<string, unknown>;
@@ -271,11 +243,9 @@ export interface Reservation {
   cottage_id: number;
   guest_breakdown: Record<string, number>;
   total_guests: number;
-  selected_addons: SelectedAddonItem[];
   rate_snapshot: Record<string, unknown>;
   admission_subtotal: number;
   cottage_subtotal: number;
-  addons_subtotal: number;
   discount_amount: number;
   total_amount: number;
   deposit_required: number;
@@ -309,7 +279,6 @@ export interface Visit {
   rate_snapshot: Record<string, unknown>;
   admission_subtotal: number;
   cottage_subtotal: number;
-  addons_subtotal: number;
   overtime_fee: number;
   discount_amount: number;
   final_total: number;

@@ -99,7 +99,6 @@ export default async function StaffPortalPage() {
             admissionRules={data.admissionRules}
             cottages={data.cottages}
             cottageRules={data.cottageRules}
-            addons={data.addons}
             walkins={(walkinsQ.data ?? []) as WalkinSubmission[]}
             reservations={(resQ.data ?? []) as Reservation[]}
             visits={(visitsQ.data ?? []) as Visit[]}

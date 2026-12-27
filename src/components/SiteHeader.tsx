@@ -40,11 +40,10 @@ export function SiteHeader({ settings, profile, transparentOnHero = false }: Sit
   const leftLinks = [
     { href: '/#natural-spring', label: 'The Spring' },
     { href: '/cottages', label: 'Cottages' },
-    { href: '/#experiences', label: 'Experiences' },
+    { href: '/#rates-policies', label: 'Rates & Policies' },
   ];
 
   const rightLinks = [
-    { href: '/#rates-policies', label: 'Rates & Policies' },
     { href: '/walk-in', label: 'Walk-In Queue' },
     { href: '/#contact', label: 'Contact' },
   ];

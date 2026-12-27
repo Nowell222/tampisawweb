@@ -365,11 +365,6 @@ export function GuestPortalClient({
                           <strong>Admission:</strong> {formatPHP(Number(res.admission_subtotal))} ·{' '}
                           <strong>Cottage:</strong> {formatPHP(Number(res.cottage_subtotal))}
                         </p>
-                        {Number(res.addons_subtotal) > 0 && (
-                          <p>
-                            <strong>Add-Ons:</strong> {formatPHP(Number(res.addons_subtotal))}
-                          </p>
-                        )}
                         <p>
                           <strong>Total:</strong> {formatPHP(Number(res.total_amount))} |{' '}
                           <strong>Paid:</strong> {formatPHP(Number(res.amount_paid))} |{' '}

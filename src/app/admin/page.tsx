@@ -96,7 +96,6 @@ export default async function AdminPortalPage() {
             admissionRules={data.admissionRules}
             cottages={data.cottages}
             cottageRules={data.cottageRules}
-            addons={data.addons}
             announcements={data.announcements}
             inquiries={(inquiriesQ.data ?? []) as never[]}
             profiles={(profilesQ.data ?? []) as Profile[]}

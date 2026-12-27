@@ -6,11 +6,9 @@ import {
   ChevronRight,
   Droplets,
   QrCode,
-  Sparkles,
   Check,
 } from 'lucide-react';
 import { getCurrentUserProfile, getPublicResortData } from '@/lib/resort-data';
-import { formatPHP } from '@/lib/pricing';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { HeroBookingBar } from '@/components/HeroBookingBar';
@@ -34,7 +32,6 @@ export default async function HomePage() {
     admissionRules,
     cottages,
     cottageRules,
-    addons,
     announcements,
     faqs,
   } = data;
@@ -224,7 +221,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* SECTION 6: TWO CONNECTED VISIT FLOWS (3-Up Pillars on Stone Canvas) */}
+        {/* SECTION 6: TWO CONNECTED VISIT FLOWS */}
         <section className="bg-canvas pb-20">
           <div className="mx-auto max-w-[1360px] px-6 lg:px-12">
             <div className="mb-10 text-center">
@@ -236,7 +233,7 @@ export default async function HomePage() {
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 gap-7 md:grid-cols-3">
+            <div className="mx-auto grid max-w-4xl grid-cols-1 gap-7 md:grid-cols-2">
               {/* Pillar 1: Walk-In Pre-Registration */}
               <div className="flex flex-col border border-stone-line bg-white p-7">
                 <div className="flex h-11 w-11 items-center justify-center border border-sand bg-cream text-teal-deep">
@@ -272,128 +269,11 @@ export default async function HomePage() {
                   Reserve a Cottage
                 </Link>
               </div>
-
-              {/* Pillar 3: Pre-Checkout Add-Ons */}
-              <div className="flex flex-col border border-stone-line bg-white p-7">
-                <div className="flex h-11 w-11 items-center justify-center border border-sand bg-cream text-teal-deep">
-                  <Sparkles className="h-5 w-5" />
-                </div>
-                <h3 className="mt-5 font-display text-[22px] font-medium text-teal-deep">
-                  Curated Resort Add-Ons
-                </h3>
-                <p className="mt-2.5 flex-1 text-[14px] leading-relaxed text-teal-deep/75">
-                  Enhance your session before checkout with our Heritage Boodle Feast, springfront
-                  Hilot massage, charcoal grill kits, or linen &amp; locker bundles—calculated clearly in
-                  one itemized bill.
-                </p>
-                <Link href="/#experiences" className="btn-outline-sand mt-6 w-full !py-2.5 !text-[12.5px]">
-                  Preview Experiences
-                </Link>
-              </div>
             </div>
           </div>
         </section>
 
-        {/* SECTION 7: FULL-BLEED ATMOSPHERIC BANNER (Banyan Exclusive Offers Rhythm) */}
-        <section className="relative flex min-h-[460px] items-center overflow-hidden bg-teal-deep py-20">
-          <Image
-            src="/images/family-bamboo-villa.jpg"
-            alt="Family Bamboo Villa and curated dining experiences"
-            fill
-            sizes="100vw"
-            className="object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#061D21]/85 via-[#0A2E33]/65 to-[#0A2E33]/25" />
-
-          <div className="relative z-10 mx-auto max-w-[1360px] px-6 lg:px-14 w-full">
-            <div className="max-w-xl text-white">
-              <p className="font-display text-[12px] font-semibold uppercase tracking-[0.26em] text-sand">
-                Enhance Your Stay Before Checkout
-              </p>
-              <h2 className="mt-3 font-display text-[38px] sm:text-[44px] font-bold uppercase leading-[1.2] tracking-[0.14em]">
-                Dining, Hilot &amp; Spring Rituals
-              </h2>
-              <p className="mt-4 text-[15px] leading-relaxed text-white/85">
-                Customize your cottage reservation with traditional riverside Hilot massages, fresh
-                Laguna boodle feasts, and ready-to-light charcoal hearths—prepared for your exact
-                session time.
-              </p>
-              <Link
-                href="/reserve"
-                className="mt-7 group inline-flex items-center gap-3 font-display text-[17px] font-medium text-white hover:text-sand transition"
-              >
-                <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/75 group-hover:border-sand">
-                  <ChevronRight className="h-4 w-4" />
-                </span>
-                <span>Build Your Session Package</span>
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* SECTION 8: EXPERIENCES & ADD-ONS PREVIEW (Live from public.addons) */}
-        <section id="experiences" className="bg-canvas py-20">
-          <div className="mx-auto max-w-[1360px] px-6 lg:px-12">
-            <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-              <div>
-                <p className="font-display text-[12px] font-semibold uppercase tracking-[0.26em] text-sand-dark">
-                  Optional Pre-Checkout Enhancements
-                </p>
-                <h2 className="mt-2 font-display text-[34px] font-semibold uppercase tracking-[0.14em] text-teal-deep">
-                  Resort Add-Ons &amp; Dining
-                </h2>
-              </div>
-              <Link href="/reserve" className="btn-sand !py-2.5 !px-6 !text-[12.5px]">
-                Add During Reservation
-              </Link>
-            </div>
-
-            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {addons.map((addon) => (
-                <div key={addon.id} className="flex flex-col border border-stone-line bg-white">
-                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-teal-deep">
-                    <Image
-                      src={addon.image_url || '/images/spring-pool.jpg'}
-                      alt={addon.name}
-                      fill
-                      sizes="(max-width: 1024px) 100vw, 33vw"
-                      className="object-cover"
-                    />
-                    <span className="absolute left-3 top-3 bg-teal-deep/85 px-2.5 py-1 font-display text-[10.5px] font-semibold uppercase tracking-[0.14em] text-white">
-                      {addon.category.replace('_', ' & ')}
-                    </span>
-                  </div>
-                  <div className="flex flex-1 flex-col p-6">
-                    <div className="flex items-start justify-between gap-3">
-                      <h3 className="font-display text-[21px] font-medium leading-snug text-teal-deep">
-                        {addon.name}
-                      </h3>
-                      <div className="text-right shrink-0">
-                        <span className="block font-display text-[19px] font-semibold text-teal-deep">
-                          {formatPHP(Number(addon.price))}
-                        </span>
-                        <span className="text-[11px] uppercase tracking-[0.1em] text-teal-deep/60">
-                          {addon.pricing_mode.replace('_', ' ')}
-                        </span>
-                      </div>
-                    </div>
-                    <p className="mt-2 text-[13.5px] text-teal-deep/75">{addon.description}</p>
-                    <ul className="mt-4 space-y-1.5 border-t border-stone-line/70 pt-3 text-[12.5px] text-teal-deep/80">
-                      {addon.inclusions.map((inc, idx) => (
-                        <li key={idx} className="flex items-start gap-2">
-                          <Check className="h-3.5 w-3.5 text-sand-dark shrink-0 mt-0.5" />
-                          <span>{inc}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* SECTION 9: LIVE RATES, SESSIONS & POLICIES DARK TAB SWITCHER */}
+        {/* SECTION 7: LIVE RATES, SESSIONS & POLICIES DARK TAB SWITCHER */}
         <RatesAndPoliciesTabs
           settings={settings}
           categories={categories}

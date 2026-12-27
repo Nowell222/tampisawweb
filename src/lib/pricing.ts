@@ -1,11 +1,9 @@
 import type {
-  Addon,
   AdmissionRateRule,
   Cottage,
   CottageRateRule,
   GuestCategory,
   SeasonType,
-  SelectedAddonItem,
   SpecialDate,
   TimeSession,
 } from '@/types/resort';
@@ -43,8 +41,6 @@ export interface PricingCalculation {
   admissionSubtotal: number;
   cottageLine: CottageLineItem | null;
   cottageSubtotal: number;
-  addonLines: SelectedAddonItem[];
-  addonsSubtotal: number;
   discountAmount: number;
   totalGuests: number;
   capacityHeadcount: number;
@@ -172,14 +168,12 @@ export function calculateResortPricing(params: {
   sessionId: number;
   guestBreakdown: Record<string, number>;
   cottageId: number | null;
-  selectedAddons: Array<{ addonId: number; quantity: number; serviceSlot?: string }>;
   categories: GuestCategory[];
   sessions: TimeSession[];
   specialDates: SpecialDate[];
   admissionRules: AdmissionRateRule[];
   cottages: Cottage[];
   cottageRules: CottageRateRule[];
-  addons: Addon[];
   depositPercent?: number;
   manualDiscount?: number;
 }): PricingCalculation {
@@ -188,14 +182,12 @@ export function calculateResortPricing(params: {
     sessionId,
     guestBreakdown,
     cottageId,
-    selectedAddons,
     categories,
     sessions,
     specialDates,
     admissionRules,
     cottages,
     cottageRules,
-    addons,
     depositPercent = 50,
     manualDiscount = 0,
   } = params;
@@ -259,31 +251,8 @@ export function calculateResortPricing(params: {
     }
   }
 
-  const addonLines: SelectedAddonItem[] = [];
-  let addonsSubtotal = 0;
-  for (const sel of selectedAddons) {
-    const qty = Math.max(0, Math.floor(Number(sel.quantity ?? 0)));
-    if (qty <= 0) continue;
-    const addon = addons.find((a) => a.id === sel.addonId && a.is_active);
-    if (!addon) continue;
-    const unitPrice = Number(addon.price);
-    const subtotal = unitPrice * qty;
-    addonsSubtotal += subtotal;
-    addonLines.push({
-      addonId: addon.id,
-      code: addon.code,
-      name: addon.name,
-      category: addon.category,
-      pricingMode: addon.pricing_mode,
-      quantity: qty,
-      serviceSlot: sel.serviceSlot,
-      unitPrice,
-      subtotal,
-    });
-  }
-
-  const discountAmount = Math.max(0, Math.min(manualDiscount, admissionSubtotal + cottageSubtotal + addonsSubtotal));
-  const totalAmount = Math.max(0, admissionSubtotal + cottageSubtotal + addonsSubtotal - discountAmount);
+  const discountAmount = Math.max(0, Math.min(manualDiscount, admissionSubtotal + cottageSubtotal));
+  const totalAmount = Math.max(0, admissionSubtotal + cottageSubtotal - discountAmount);
   const depositRequired = Math.round((totalAmount * depositPercent) / 100);
   const balanceOnArrival = Math.max(0, totalAmount - depositRequired);
 
@@ -297,8 +266,6 @@ export function calculateResortPricing(params: {
     admissionSubtotal,
     cottageLine,
     cottageSubtotal,
-    addonLines,
-    addonsSubtotal,
     discountAmount,
     totalGuests,
     capacityHeadcount,

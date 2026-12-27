@@ -22,7 +22,6 @@ import {
 } from '@/lib/pricing';
 import { StatusBadge } from '@/components/StatusBadge';
 import type {
-  Addon,
   AdmissionRateRule,
   Cottage,
   CottageRateRule,
@@ -42,7 +41,6 @@ interface WalkInFlowClientProps {
   admissionRules: AdmissionRateRule[];
   cottages: Cottage[];
   cottageRules: CottageRateRule[];
-  addons: Addon[];
   profile: Profile | null;
   initialDate?: string;
   initialSessionId?: number;
@@ -67,7 +65,6 @@ export function WalkInFlowClient({
   admissionRules,
   cottages,
   cottageRules,
-  addons,
   profile,
   initialDate,
   initialSessionId,
@@ -112,14 +109,12 @@ export function WalkInFlowClient({
         sessionId,
         guestBreakdown: counts,
         cottageId: preferredCottageId,
-        selectedAddons: [],
         categories,
         sessions,
         specialDates,
         admissionRules,
         cottages,
         cottageRules,
-        addons,
       }),
     [
       visitDate,
@@ -132,7 +127,6 @@ export function WalkInFlowClient({
       admissionRules,
       cottages,
       cottageRules,
-      addons,
     ]
   );
 
@@ -166,7 +160,6 @@ export function WalkInFlowClient({
       p_guest_breakdown: counts,
       p_total_guests: pricing.totalGuests,
       p_preferred_cottage_id: preferredCottageId,
-      p_selected_addons: [],
       p_special_notes: specialNotes.trim(),
       p_estimated_breakdown: {
         seasonType: pricing.seasonType,

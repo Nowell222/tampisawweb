@@ -1,6 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
 import type {
-  Addon,
   AdmissionRateRule,
   Announcement,
   Cottage,
@@ -21,7 +20,6 @@ export interface PublicResortData {
   admissionRules: AdmissionRateRule[];
   cottages: Cottage[];
   cottageRules: CottageRateRule[];
-  addons: Addon[];
   announcements: Announcement[];
   faqs: FAQ[];
 }
@@ -62,7 +60,6 @@ export async function getPublicResortData(): Promise<PublicResortData> {
     admissionRulesRes,
     cottagesRes,
     cottageRulesRes,
-    addonsRes,
     announcementsRes,
     faqsRes,
   ] = await Promise.all([
@@ -73,7 +70,6 @@ export async function getPublicResortData(): Promise<PublicResortData> {
     supabase.from('admission_rate_rules').select('*').eq('is_active', true),
     supabase.from('cottages').select('*').neq('status', 'inactive').order('sort_order'),
     supabase.from('cottage_rate_rules').select('*').eq('is_active', true),
-    supabase.from('addons').select('*').eq('is_active', true).order('sort_order'),
     supabase
       .from('announcements')
       .select('*')
@@ -91,7 +87,6 @@ export async function getPublicResortData(): Promise<PublicResortData> {
     admissionRules: (admissionRulesRes.data ?? []) as AdmissionRateRule[],
     cottages: (cottagesRes.data ?? []) as Cottage[],
     cottageRules: (cottageRulesRes.data ?? []) as CottageRateRule[],
-    addons: (addonsRes.data ?? []) as Addon[],
     announcements: (announcementsRes.data ?? []) as Announcement[],
     faqs: (faqsRes.data ?? []) as FAQ[],
   };

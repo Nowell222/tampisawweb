@@ -9,10 +9,10 @@
 ## Key Modules
 - **Public Website (`/`, `/cottages`, `/cottages/[slug]`):** Editorial resort showcase, natural-water spring safety advisories, filterable cottage catalogue with live public availability, live DB-driven rates & policies switcher, FAQs, and contact inquiry form.
 - **Walk-In Pre-Registration (`/walk-in`):** Peak-season queue express generating unique references (`W-YYYYMMDD-xxx`), daily queue numbers, opaque QR passes, and estimated fees subject to reception verification.
-- **Advance Cottage Reservations (`/reserve`):** Grouped cottage variant pills, multi-facet filters, inline pre-checkout add-ons configurator (wellness, dining, linens/equipment), persistent Sanctuary Cart, 30-minute temporary holds with database-level double-booking locks, and payment proof upload.
+- **Advance Cottage Reservations (`/reserve`):** Grouped cottage variant pills, multi-facet filters, persistent Sanctuary Cart, 30-minute temporary holds with database-level double-booking locks, and payment proof upload.
 - **Guest Portal (`/portal`):** Reservation & queue passes, deposit proof upload, change/cancellation requests, payment acknowledgements, notifications, and profile management.
 - **Reception & Cashier Desk (`/staff`):** Live occupancy & capacity alerts, walk-in queue calling & verification with guest-count recalculation, manual counter walk-in fallback, proof verification, check-in/out with cottage cleaning turnover, cashier shift open/close reconciliation, and printable payment acknowledgements.
-- **Manager Admin Portal (`/admin`):** Operations & revenue reports with CSV export, configurable pricing rules engine & live simulator, peak/holiday/closure calendar, cottage & add-on inventory, live resort status & policies, CMS announcements/inquiries, staff RBAC, and immutable audit logs.
+- **Manager Admin Portal (`/admin`):** Operations & revenue reports with CSV export, configurable pricing rules engine & live simulator, peak/holiday/closure calendar, cottage inventory, live resort status & policies, CMS announcements/inquiries, staff RBAC, and immutable audit logs.
 
 ## Local Development
 

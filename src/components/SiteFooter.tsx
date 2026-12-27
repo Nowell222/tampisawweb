@@ -50,11 +50,6 @@ export function SiteFooter({ settings }: { settings: ResortSettings }) {
                 </Link>
               </li>
               <li>
-                <Link href="/#experiences" className="hover:underline">
-                  Dining &amp; Resort Add-Ons
-                </Link>
-              </li>
-              <li>
                 <Link href="/#announcements" className="hover:underline">
                   Operating &amp; Water Advisories
                 </Link>

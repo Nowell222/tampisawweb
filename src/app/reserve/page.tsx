@@ -37,8 +37,8 @@ export default async function ReservePage({
               Advance Cottage Reservation
             </h1>
             <p className="mt-2 max-w-2xl text-[14.5px] text-white/80">
-              Select your session and cottage, optionally customize with dining or Hilot wellness
-              add-ons, and lock your slot with a {data.settings.hold_expiry_minutes}-minute temporary
+              Select your session and cottage, review your itemized guest admission and rental
+              rates, and lock your slot with a {data.settings.hold_expiry_minutes}-minute temporary
               hold.
             </p>
           </div>
@@ -53,7 +53,6 @@ export default async function ReservePage({
             admissionRules={data.admissionRules}
             cottages={data.cottages}
             cottageRules={data.cottageRules}
-            addons={data.addons}
             profile={profile}
             userId={userId}
             initialDate={params.date}

@@ -31,7 +31,6 @@ import {
 } from '@/lib/pricing';
 import { StatusBadge } from '@/components/StatusBadge';
 import type {
-  Addon,
   AdmissionRateRule,
   CashierShift,
   Cottage,
@@ -58,7 +57,6 @@ interface StaffPortalClientProps {
   admissionRules: AdmissionRateRule[];
   cottages: Cottage[];
   cottageRules: CottageRateRule[];
-  addons: Addon[];
   walkins: WalkinSubmission[];
   reservations: Reservation[];
   visits: Visit[];
@@ -78,7 +76,6 @@ export function StaffPortalClient({
   admissionRules,
   cottages: initialCottages,
   cottageRules,
-  addons,
   walkins: initialWalkins,
   reservations: initialReservations,
   visits: initialVisits,
@@ -192,14 +189,12 @@ export function StaffPortalClient({
       sessionId: verifySessionId,
       guestBreakdown: verifyCounts,
       cottageId: verifyCottageId,
-      selectedAddons: [],
       categories,
       sessions,
       specialDates,
       admissionRules,
       cottages,
       cottageRules,
-      addons,
       manualDiscount: verifyDiscount,
     });
   }, [
@@ -214,7 +209,6 @@ export function StaffPortalClient({
     admissionRules,
     cottages,
     cottageRules,
-    addons,
   ]);
 
   const manualPricing = useMemo(
@@ -224,14 +218,12 @@ export function StaffPortalClient({
         sessionId: mSessionId,
         guestBreakdown: mCounts,
         cottageId: mCottageId,
-        selectedAddons: [],
         categories,
         sessions,
         specialDates,
         admissionRules,
         cottages,
         cottageRules,
-        addons,
       }),
     [
       today,
@@ -244,7 +236,6 @@ export function StaffPortalClient({
       admissionRules,
       cottages,
       cottageRules,
-      addons,
     ]
   );
 
@@ -326,7 +317,6 @@ export function StaffPortalClient({
         },
         admission_subtotal: verifyPricing.admissionSubtotal,
         cottage_subtotal: verifyPricing.cottageSubtotal,
-        addons_subtotal: 0,
         discount_amount: verifyPricing.discountAmount,
         final_total: verifyPricing.totalAmount,
         amount_paid: verifyPricing.totalAmount,
@@ -446,7 +436,6 @@ export function StaffPortalClient({
       p_guest_breakdown: mCounts,
       p_total_guests: manualPricing.totalGuests,
       p_preferred_cottage_id: mCottageId,
-      p_selected_addons: [],
       p_special_notes: 'Staff-assisted counter registration',
       p_estimated_breakdown: { admissionLines: manualPricing.admissionLines },
       p_estimated_total: manualPricing.totalAmount,
@@ -641,7 +630,6 @@ export function StaffPortalClient({
         rate_snapshot: res.rate_snapshot,
         admission_subtotal: res.admission_subtotal,
         cottage_subtotal: res.cottage_subtotal,
-        addons_subtotal: res.addons_subtotal,
         discount_amount: res.discount_amount,
         final_total: res.total_amount,
         amount_paid: res.total_amount,

@@ -22,7 +22,6 @@ import {
 } from '@/lib/pricing';
 import { StatusBadge } from '@/components/StatusBadge';
 import type {
-  Addon,
   AdmissionRateRule,
   Announcement,
   AuditLog,
@@ -59,7 +58,6 @@ interface AdminPortalClientProps {
   admissionRules: AdmissionRateRule[];
   cottages: Cottage[];
   cottageRules: CottageRateRule[];
-  addons: Addon[];
   announcements: Announcement[];
   inquiries: InquiryRow[];
   profiles: Profile[];
@@ -80,7 +78,6 @@ export function AdminPortalClient({
   admissionRules: initialAdmissionRules,
   cottages: initialCottages,
   cottageRules: initialCottageRules,
-  addons: initialAddons,
   announcements: initialAnnouncements,
   inquiries: initialInquiries,
   profiles: initialProfiles,
@@ -96,7 +93,6 @@ export function AdminPortalClient({
   const [admissionRules, setAdmissionRules] = useState(initialAdmissionRules);
   const [cottages, setCottages] = useState(initialCottages);
   const [cottageRules, setCottageRules] = useState(initialCottageRules);
-  const [addons, setAddons] = useState(initialAddons);
   const [announcements, setAnnouncements] = useState(initialAnnouncements);
   const [inquiries, setInquiries] = useState(initialInquiries);
   const [profiles, setProfiles] = useState(initialProfiles);
@@ -122,12 +118,6 @@ export function AdminPortalClient({
   const [annTitle, setAnnTitle] = useState('');
   const [annBody, setAnnBody] = useState('');
   const [annSeverity, setAnnSeverity] = useState<'info' | 'advisory' | 'closure'>('info');
-
-  // New Addon form
-  const [newAddonName, setNewAddonName] = useState('');
-  const [newAddonCat, setNewAddonCat] = useState<Addon['category']>('dining');
-  const [newAddonPrice, setNewAddonPrice] = useState('500');
-  const [newAddonMode, setNewAddonMode] = useState<Addon['pricing_mode']>('per_stay');
 
   // Report date range
   const [reportScope, setReportScope] = useState<'all' | 'today'>('all');
@@ -173,7 +163,6 @@ export function AdminPortalClient({
   const totalRevenue = scopedPaidPayments.reduce((s, p) => s + Number(p.amount), 0);
   const admissionRev = scopedVisits.reduce((s, v) => s + Number(v.admission_subtotal), 0);
   const cottageRev = scopedVisits.reduce((s, v) => s + Number(v.cottage_subtotal), 0);
-  const addonRev = scopedVisits.reduce((s, v) => s + Number(v.addons_subtotal), 0);
   const totalGuestsServed = scopedVisits.reduce((s, v) => s + Number(v.total_guests), 0);
 
   const methodTotals = useMemo(() => {
@@ -200,14 +189,12 @@ export function AdminPortalClient({
         sessionId: simSessionId,
         guestBreakdown: { adult: simAdults, child: simChildren, senior: simSeniors },
         cottageId: simCottageId,
-        selectedAddons: [],
         categories,
         sessions,
         specialDates,
         admissionRules,
         cottages,
         cottageRules,
-        addons,
         depositPercent: Number(settings.deposit_percent),
       }),
     [
@@ -223,20 +210,18 @@ export function AdminPortalClient({
       admissionRules,
       cottages,
       cottageRules,
-      addons,
       settings.deposit_percent,
     ]
   );
 
   function exportReportCSV() {
-    const header = ['Visit Ref', 'Date', 'Guests', 'Admission PHP', 'Cottage PHP', 'Addons PHP', 'Overtime PHP', 'Final Total PHP', 'Status'];
+    const header = ['Visit Ref', 'Date', 'Guests', 'Admission PHP', 'Cottage PHP', 'Overtime PHP', 'Final Total PHP', 'Status'];
     const rows = scopedVisits.map((v) => [
       v.visit_ref,
       v.visit_date,
       v.total_guests,
       v.admission_subtotal,
       v.cottage_subtotal,
-      v.addons_subtotal,
       v.overtime_fee,
       v.final_total,
       v.status,
@@ -357,35 +342,6 @@ export function AdminPortalClient({
     }
   }
 
-  async function handleAddAddon(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    const code = `ADD-${Date.now().toString().slice(-4)}`;
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from('addons')
-      .insert({
-        code,
-        name: newAddonName.trim(),
-        category: newAddonCat,
-        description: 'Resort curated add-on package.',
-        inclusions: ['Prepared fresh for your session'],
-        pricing_mode: newAddonMode,
-        price: Number(newAddonPrice) || 0,
-        image_url: '/images/spring-pool.jpg',
-        is_active: true,
-      })
-      .select('*')
-      .single();
-    setBusy(false);
-    if (!error && data) {
-      setAddons((prev) => [...prev, data as Addon]);
-      setNewAddonName('');
-      await recordAudit('ADDON_CREATED', 'addons', (data as Addon).id, null, { name: newAddonName, price: newAddonPrice });
-      setMsg({ type: 'ok', text: `Add-on "${newAddonName}" added to pre-checkout catalogue.` });
-    }
-  }
-
   async function handlePublishAnnouncement(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -467,7 +423,7 @@ export function AdminPortalClient({
           [
             { id: 'reports', label: 'Reports & Revenue', icon: BarChart3 },
             { id: 'pricing', label: 'Pricing Rules Engine', icon: Tag },
-            { id: 'inventory', label: 'Cottages & Add-Ons', icon: Home },
+            { id: 'inventory', label: 'Cottage Inventory', icon: Home },
             { id: 'settings', label: 'Resort Settings & Safety', icon: Settings },
             { id: 'cms', label: 'Announcements & Inquiries', icon: Megaphone },
             { id: 'users_audit', label: 'Staff Roles & Audit Logs', icon: Shield },
@@ -528,7 +484,7 @@ export function AdminPortalClient({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="border border-stone-line bg-white p-5">
               <span className="text-[11px] uppercase tracking-[0.14em] text-teal-deep/60">Verified Collections</span>
               <p className="mt-1 font-display text-[28px] font-bold text-teal-deep">{formatPHP(totalRevenue)}</p>
@@ -540,10 +496,6 @@ export function AdminPortalClient({
             <div className="border border-stone-line bg-white p-5">
               <span className="text-[11px] uppercase tracking-[0.14em] text-teal-deep/60">Cottage Revenue</span>
               <p className="mt-1 font-display text-[28px] font-bold text-sand-dark">{formatPHP(cottageRev)}</p>
-            </div>
-            <div className="border border-stone-line bg-white p-5">
-              <span className="text-[11px] uppercase tracking-[0.14em] text-teal-deep/60">Add-On Revenue</span>
-              <p className="mt-1 font-display text-[28px] font-bold text-teal-deep">{formatPHP(addonRev)}</p>
             </div>
             <div className="border border-stone-line bg-white p-5">
               <span className="text-[11px] uppercase tracking-[0.14em] text-teal-deep/60">Guests Admitted</span>
@@ -784,7 +736,7 @@ export function AdminPortalClient({
       )}
 
       {/* ============================================================== */}
-      {/* TAB 3: COTTAGES & ADD-ONS INVENTORY                            */}
+      {/* TAB 3: COTTAGE INVENTORY                                       */}
       {/* ============================================================== */}
       {tab === 'inventory' && (
         <div className="space-y-8">
@@ -839,36 +791,6 @@ export function AdminPortalClient({
                   ))}
                 </tbody>
               </table>
-            </div>
-          </div>
-
-          <div className="border border-stone-line bg-white p-6 space-y-5">
-            <h3 className="font-display text-[20px] font-semibold uppercase tracking-[0.14em]">
-              Pre-Checkout Add-Ons &amp; Experience Catalogue
-            </h3>
-
-            <form onSubmit={handleAddAddon} className="grid grid-cols-1 gap-3 sm:grid-cols-5">
-              <input required value={newAddonName} onChange={(e) => setNewAddonName(e.target.value)} placeholder="Add-on Name *" className="input-editorial sm:col-span-2" />
-              <select value={newAddonCat} onChange={(e) => setNewAddonCat(e.target.value as Addon['category'])} className="input-editorial">
-                <option value="dining">Dining &amp; Grill</option>
-                <option value="spa_wellness">Spa &amp; Wellness</option>
-                <option value="equipment">Equipment &amp; Linens</option>
-                <option value="experience">Experience</option>
-              </select>
-              <input type="number" step="10" required value={newAddonPrice} onChange={(e) => setNewAddonPrice(e.target.value)} placeholder="Price PHP" className="input-editorial" />
-              <button type="submit" disabled={busy} className="btn-sand !py-2">Add Item</button>
-            </form>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {addons.map((a) => (
-                <div key={a.id} className="border border-stone-line p-4 text-[13.5px]">
-                  <span className="text-[10.5px] uppercase tracking-[0.14em] text-sand-dark">{a.category}</span>
-                  <p className="font-medium text-teal-deep mt-0.5">{a.name}</p>
-                  <p className="font-semibold text-teal-booking mt-1">
-                    {formatPHP(Number(a.price))} ({a.pricing_mode.replace('_', ' ')})
-                  </p>
-                </div>
-              ))}
             </div>
           </div>
         </div>

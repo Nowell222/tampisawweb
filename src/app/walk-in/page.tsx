@@ -52,7 +52,6 @@ export default async function WalkInPage({
             admissionRules={data.admissionRules}
             cottages={data.cottages}
             cottageRules={data.cottageRules}
-            addons={data.addons}
             profile={profile}
             initialDate={params.date}
             initialSessionId={params.session ? Number(params.session) : undefined}
