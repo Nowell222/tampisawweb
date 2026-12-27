@@ -1,18 +1,27 @@
 'use client';
 
+import Image from 'next/image';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import {
+  ArrowRight,
   BarChart3,
   Calculator,
+  ClipboardList,
   Download,
+  Droplets,
+  ExternalLink,
+  FileSpreadsheet,
   FileText,
   Home,
+  LayoutDashboard,
   Megaphone,
   Printer,
   Settings,
   Shield,
   Tag,
+  Users,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import {
@@ -20,7 +29,15 @@ import {
   formatPHP,
   getTodayManilaISO,
 } from '@/lib/pricing';
+import { buildCorporateCSV, buildOperationsReport } from '@/lib/report-export';
+import { AdminReportPrintView } from '@/components/AdminReportPrintView';
 import { StatusBadge } from '@/components/StatusBadge';
+import {
+  PortalAppShell,
+  type PortalBottomNavItem,
+  type PortalOperationsLink,
+  type PortalSidebarItem,
+} from '@/components/PortalAppShell';
 import type {
   AdmissionRateRule,
   Announcement,
@@ -65,9 +82,48 @@ interface AdminPortalClientProps {
   visits: Visit[];
   payments: Payment[];
   auditLogs: AuditLog[];
+  initialTab?: AdminTab;
 }
 
-type AdminTab = 'reports' | 'pricing' | 'inventory' | 'settings' | 'cms' | 'users_audit';
+export type AdminTab =
+  | 'overview'
+  | 'reports'
+  | 'pricing'
+  | 'inventory'
+  | 'settings'
+  | 'cms'
+  | 'users_audit';
+
+const ADMIN_TAB_META: Record<AdminTab, { title: string; subtitle: string }> = {
+  overview: {
+    title: 'Manager Dashboard',
+    subtitle: 'Resort performance, live capacity, and governance shortcuts',
+  },
+  reports: {
+    title: 'Reports & Revenue',
+    subtitle: 'Collections breakdown, cottage utilization, and CSV/print exports',
+  },
+  pricing: {
+    title: 'Pricing Rules Engine',
+    subtitle: 'Live rate simulator, peak calendar, admission and cottage rates',
+  },
+  inventory: {
+    title: 'Cottage Inventory',
+    subtitle: 'Manage cottage status, capacities, and advance/walk-in eligibility',
+  },
+  settings: {
+    title: 'Settings & Safety',
+    subtitle: 'Operating status, water advisory, capacity limits, and policies',
+  },
+  cms: {
+    title: 'Notices & Inquiries',
+    subtitle: 'Publish public announcements and respond to guest inquiries',
+  },
+  users_audit: {
+    title: 'Staff & Audit Logs',
+    subtitle: 'Assign user roles and review the immutable system audit trail',
+  },
+};
 
 export function AdminPortalClient({
   adminProfile,
@@ -85,9 +141,28 @@ export function AdminPortalClient({
   visits,
   payments,
   auditLogs: initialAuditLogs,
+  initialTab = 'overview',
 }: AdminPortalClientProps) {
   const router = useRouter();
-  const [tab, setTab] = useState<AdminTab>('reports');
+  const [tab, setTab] = useState<AdminTab>(initialTab);
+
+  function selectTab(next: string) {
+    const valid: AdminTab[] = [
+      'overview',
+      'reports',
+      'pricing',
+      'inventory',
+      'settings',
+      'cms',
+      'users_audit',
+    ];
+    const target: AdminTab = valid.includes(next as AdminTab) ? (next as AdminTab) : 'overview';
+    setTab(target);
+    if (typeof window !== 'undefined') {
+      const nextUrl = target === 'overview' ? '/admin' : `/admin?tab=${target}`;
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }
   const [settings, setSettings] = useState(initialSettings);
   const [specialDates, setSpecialDates] = useState(initialSpecialDates);
   const [admissionRules, setAdmissionRules] = useState(initialAdmissionRules);
@@ -121,6 +196,8 @@ export function AdminPortalClient({
 
   // Report date range
   const [reportScope, setReportScope] = useState<'all' | 'today'>('all');
+  const [exportingExcel, setExportingExcel] = useState(false);
+  const [reportGeneratedAt, setReportGeneratedAt] = useState(() => new Date().toISOString());
   const today = getTodayManilaISO();
 
   async function recordAudit(
@@ -214,26 +291,91 @@ export function AdminPortalClient({
     ]
   );
 
+  const reportData = useMemo(
+    () =>
+      buildOperationsReport({
+        settings,
+        adminProfile,
+        scope: reportScope,
+        today,
+        cottages,
+        sessions,
+        reservations,
+        visits,
+        payments,
+        generatedAtISO: reportGeneratedAt,
+      }),
+    [
+      settings,
+      adminProfile,
+      reportScope,
+      today,
+      cottages,
+      sessions,
+      reservations,
+      visits,
+      payments,
+      reportGeneratedAt,
+    ]
+  );
+
   function exportReportCSV() {
-    const header = ['Visit Ref', 'Date', 'Guests', 'Admission PHP', 'Cottage PHP', 'Overtime PHP', 'Final Total PHP', 'Status'];
-    const rows = scopedVisits.map((v) => [
-      v.visit_ref,
-      v.visit_date,
-      v.total_guests,
-      v.admission_subtotal,
-      v.cottage_subtotal,
-      v.overtime_fee,
-      v.final_total,
-      v.status,
-    ]);
-    const csv = [header, ...rows].map((r) => r.join(',')).join('\n');
+    const freshTimestamp = new Date().toISOString();
+    setReportGeneratedAt(freshTimestamp);
+    const freshReport = buildOperationsReport({
+      settings,
+      adminProfile,
+      scope: reportScope,
+      today,
+      cottages,
+      sessions,
+      reservations,
+      visits,
+      payments,
+      generatedAtISO: freshTimestamp,
+    });
+    const csv = buildCorporateCSV(settings, freshReport);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `tampisaw-operations-report-${today}.csv`;
+    a.download = `tampisaw-operations-report-${reportScope}-${today}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  async function exportReportExcel() {
+    setExportingExcel(true);
+    setMsg(null);
+    try {
+      const response = await fetch(`/api/admin/reports/export?scope=${reportScope}`);
+      if (!response.ok) {
+        const errPayload = await response.json().catch(() => ({}));
+        throw new Error(errPayload.error || 'Failed to generate Excel workbook.');
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `tampisaw-operations-report-${reportScope}-${today}.xlsx`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setMsg({ type: 'ok', text: `Downloaded Excel report (tampisaw-operations-report-${reportScope}-${today}.xlsx).` });
+    } catch (err) {
+      setMsg({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Unable to export Excel report.',
+      });
+    } finally {
+      setExportingExcel(false);
+    }
+  }
+
+  function handlePrintReport() {
+    setReportGeneratedAt(new Date().toISOString());
+    requestAnimationFrame(() => {
+      window.print();
+    });
   }
 
   async function handleUpdateAdmissionRule(rule: AdmissionRateRule, newAmount: number) {
@@ -400,60 +542,493 @@ export function AdminPortalClient({
   const sessNameById = (id: number) => sessions.find((s) => s.id === id)?.name ?? `#${id}`;
   const cotNameById = (id: number) => cottages.find((c) => c.id === id)?.name ?? `#${id}`;
 
-  return (
-    <div className="space-y-8">
-      {msg && (
-        <div
-          className={`flex items-center justify-between rounded-xl border px-5 py-3.5 text-[13.5px] ${
-            msg.type === 'ok'
-              ? 'border-[#B8DDD5] bg-[#E6F3F0] text-[#14594C]'
-              : 'border-[#E8BEBE] bg-[#FBEAEA] text-[#8B2C2C]'
-          }`}
-        >
-          <span>{msg.text}</span>
-          <button type="button" onClick={() => setMsg(null)} className="text-xs font-semibold uppercase cursor-pointer">
-            Dismiss
-          </button>
-        </div>
-      )}
+  // Executive Dashboard Metrics
+  const firstName = (adminProfile.full_name || adminProfile.email || 'Manager').split(' ')[0];
+  const newInquiriesCount = inquiries.filter((i) => i.status === 'new').length;
+  const liveAdmittedGuests = visits
+    .filter((v) => v.status === 'admitted')
+    .reduce((sum, v) => sum + Number(v.total_guests), 0);
+  const availableCottagesCount = cottages.filter((c) => c.status === 'available').length;
+  const todayRevenue = payments
+    .filter((p) => p.status === 'paid' && p.created_at.slice(0, 10) === today)
+    .reduce((s, p) => s + Number(p.amount), 0);
+  const todayPaidCount = payments.filter(
+    (p) => p.status === 'paid' && p.created_at.slice(0, 10) === today
+  ).length;
+  const todayGuestsServed = visits
+    .filter((v) => v.visit_date === today)
+    .reduce((s, v) => s + Number(v.total_guests), 0);
+  const activeReservationsCount = reservations.filter((r) =>
+    ['pending_payment', 'payment_verification', 'confirmed', 'checked_in'].includes(r.status)
+  ).length;
+  const pendingProofsCount = payments.filter((p) => p.status === 'for_verification').length;
+  const allAdmissionRev = visits.reduce((s, v) => s + Number(v.admission_subtotal), 0);
+  const allCottageRev = visits.reduce((s, v) => s + Number(v.cottage_subtotal), 0);
+  const combinedSplitTotal = allAdmissionRev + allCottageRev || 1;
+  const admissionSharePct = Math.round((allAdmissionRev / combinedSplitTotal) * 100);
+  const cottageSharePct = 100 - admissionSharePct;
 
-      {/* Admin Navigation Tabs */}
-      <div className="no-print flex flex-wrap gap-1.5 rounded-2xl border border-stone-line bg-white p-1.5 w-fit max-w-full">
-        {(
-          [
-            { id: 'reports', label: 'Reports & Revenue', icon: BarChart3 },
-            { id: 'pricing', label: 'Pricing Rules Engine', icon: Tag },
-            { id: 'inventory', label: 'Cottage Inventory', icon: Home },
-            { id: 'settings', label: 'Resort Settings & Safety', icon: Settings },
-            { id: 'cms', label: 'Announcements & Inquiries', icon: Megaphone },
-            { id: 'users_audit', label: 'Staff Roles & Audit Logs', icon: Shield },
-          ] as const
-        ).map((item) => {
-          const Icon = item.icon;
-          return (
+  const isRatesGroup = tab === 'pricing' || tab === 'inventory';
+  const isResortGroup = tab === 'settings' || tab === 'cms';
+  const meta = ADMIN_TAB_META[tab];
+
+  const sidebarItems: PortalSidebarItem[] = [
+    { key: 'overview', label: 'Dashboard', icon: LayoutDashboard },
+    { key: 'reports', label: 'Reports & Revenue', icon: BarChart3 },
+    { key: 'pricing', label: 'Pricing Rules', icon: Tag },
+    { key: 'inventory', label: 'Cottage Inventory', icon: Home },
+    { key: 'settings', label: 'Settings & Safety', icon: Settings },
+    { key: 'cms', label: 'Notices & Inquiries', icon: Megaphone, badge: newInquiriesCount },
+    { key: 'users_audit', label: 'Staff & Audit Logs', icon: Shield },
+  ];
+
+  const bottomNavItems: PortalBottomNavItem[] = [
+    { key: 'overview', label: 'Home', icon: LayoutDashboard, activeKeys: ['overview'] },
+    { key: 'reports', label: 'Reports', icon: BarChart3, activeKeys: ['reports'] },
+    { key: 'pricing', label: 'Rates', icon: Tag, activeKeys: ['pricing', 'inventory'] },
+    {
+      key: 'settings',
+      label: 'Resort',
+      icon: Settings,
+      activeKeys: ['settings', 'cms'],
+      dot: newInquiriesCount > 0,
+    },
+    { key: 'users_audit', label: 'Team', icon: Shield, activeKeys: ['users_audit'] },
+  ];
+
+  const operationsLinks: PortalOperationsLink[] = [
+    { label: 'Reception Desk', href: '/staff', icon: ClipboardList, highlight: true },
+    { label: 'Public Website', href: '/?preview=1', icon: ExternalLink },
+  ];
+
+  return (
+    <PortalAppShell
+      settings={settings}
+      profile={adminProfile}
+      roleBadge="Resort Manager"
+      title={meta.title}
+      subtitle={meta.subtitle}
+      sidebarItems={sidebarItems}
+      bottomNavItems={bottomNavItems}
+      operationsLinks={operationsLinks}
+      activeKey={tab}
+      onSelectKey={selectTab}
+      headerAction={
+        tab === 'reports' ? (
+          <button
+            type="button"
+            disabled={exportingExcel}
+            onClick={exportReportExcel}
+            className="btn-sand !py-2 !px-3.5 !text-[12px]"
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">
+              {exportingExcel ? 'Exporting...' : 'Export Excel'}
+            </span>
+          </button>
+        ) : (
+          <Link
+            href="/staff"
+            className="hidden lg:inline-flex btn-outline-sand !py-2 !px-4 !text-[12.5px]"
+          >
+            <ClipboardList className="h-3.5 w-3.5" />
+            <span>Reception Desk</span>
+          </Link>
+        )
+      }
+    >
+      <div className="space-y-6">
+        {/* Contextual 2-segment sub-tabs on Mobile ONLY inside Rates or Resort */}
+        {isRatesGroup && (
+          <div className="no-print lg:hidden grid grid-cols-2 gap-1 rounded-2xl border border-stone-line bg-white p-1 shadow-2xs">
             <button
-              key={item.id}
               type="button"
-              onClick={() => setTab(item.id)}
-              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-[12.5px] font-semibold transition cursor-pointer ${
-                tab === item.id
+              onClick={() => selectTab('pricing')}
+              className={`rounded-xl py-2 text-[12.5px] font-semibold transition cursor-pointer ${
+                tab === 'pricing'
                   ? 'bg-teal-deep text-white shadow-xs'
-                  : 'text-teal-deep/65 hover:bg-cream hover:text-teal-deep'
+                  : 'text-teal-deep/65 hover:bg-cream'
               }`}
             >
-              <Icon className="h-4 w-4" />
-              {item.label}
+              Pricing Rules
             </button>
-          );
-        })}
-      </div>
+            <button
+              type="button"
+              onClick={() => selectTab('inventory')}
+              className={`rounded-xl py-2 text-[12.5px] font-semibold transition cursor-pointer ${
+                tab === 'inventory'
+                  ? 'bg-teal-deep text-white shadow-xs'
+                  : 'text-teal-deep/65 hover:bg-cream'
+              }`}
+            >
+              Cottages
+            </button>
+          </div>
+        )}
+
+        {isResortGroup && (
+          <div className="no-print lg:hidden grid grid-cols-2 gap-1 rounded-2xl border border-stone-line bg-white p-1 shadow-2xs">
+            <button
+              type="button"
+              onClick={() => selectTab('settings')}
+              className={`rounded-xl py-2 text-[12.5px] font-semibold transition cursor-pointer ${
+                tab === 'settings'
+                  ? 'bg-teal-deep text-white shadow-xs'
+                  : 'text-teal-deep/65 hover:bg-cream'
+              }`}
+            >
+              Settings &amp; Safety
+            </button>
+            <button
+              type="button"
+              onClick={() => selectTab('cms')}
+              className={`rounded-xl py-2 text-[12.5px] font-semibold transition cursor-pointer ${
+                tab === 'cms'
+                  ? 'bg-teal-deep text-white shadow-xs'
+                  : 'text-teal-deep/65 hover:bg-cream'
+              }`}
+            >
+              {newInquiriesCount > 0 ? `Notices & Inbox (${newInquiriesCount})` : 'Notices & Inbox'}
+            </button>
+          </div>
+        )}
+
+        {msg && (
+          <div
+            className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-[13.5px] ${
+              msg.type === 'ok'
+                ? 'border-[#B8DDD5] bg-[#E6F3F0] text-[#14594C]'
+                : 'border-[#E8BEBE] bg-[#FBEAEA] text-[#8B2C2C]'
+            }`}
+          >
+            <span>{msg.text}</span>
+            <button
+              type="button"
+              onClick={() => setMsg(null)}
+              className="text-xs font-semibold uppercase shrink-0 cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {/* ============================================================== */}
+        {/* TAB 0: EXECUTIVE MANAGER DASHBOARD                             */}
+        {/* ============================================================== */}
+        {tab === 'overview' && (
+          <div className="space-y-6">
+            {/* 1. Photo-Backed Executive Hero Card */}
+            <div className="relative overflow-hidden rounded-3xl bg-teal-deep text-white shadow-md">
+              <Image
+                src="/images/spring-pool.jpg"
+                alt={settings.resort_name}
+                fill
+                priority
+                sizes="(max-width: 1024px) 100vw, 1080px"
+                className="object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#102420]/94 via-[#16302B]/65 to-[#16302B]/28" />
+
+              <div className="relative z-10 flex min-h-[250px] flex-col justify-between gap-6 p-5 sm:p-7">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/12 px-3 py-1 text-[11.5px] font-medium text-white/95 backdrop-blur-xs">
+                    <Droplets className="h-3.5 w-3.5 text-emerald-300" />
+                    {settings.operating_hours_label}
+                  </span>
+                  <StatusBadge status={settings.operating_status} className="!py-0.5" />
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <h2 className="font-display text-[28px] sm:text-[34px] font-semibold leading-tight">
+                      Welcome back, {firstName}
+                    </h2>
+                    <p className="mt-1 max-w-2xl text-[13.5px] leading-relaxed text-white/85">
+                      {settings.water_condition_note || settings.tagline}
+                    </p>
+                  </div>
+
+                  {/* Integrated Live Operations Snapshot Strip */}
+                  <div className="grid grid-cols-2 gap-3 rounded-2xl border border-white/15 bg-[#102420]/55 p-4 backdrop-blur-md lg:grid-cols-4 lg:items-center">
+                    <div>
+                      <p className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-emerald-200">
+                        Today&apos;s Collections
+                      </p>
+                      <p className="mt-0.5 font-display text-[22px] font-semibold text-white">
+                        {formatPHP(todayRevenue)}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-emerald-200">
+                        Live Inside
+                      </p>
+                      <p className="mt-0.5 font-display text-[22px] font-semibold text-white">
+                        {liveAdmittedGuests}
+                        <span className="text-[13px] font-normal text-white/70">
+                          /{settings.max_pool_capacity}
+                        </span>
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-emerald-200">
+                        Available Cottages
+                      </p>
+                      <p className="mt-0.5 font-display text-[22px] font-semibold text-white">
+                        {availableCottagesCount}
+                        <span className="text-[13px] font-normal text-white/70">
+                          /{cottages.length}
+                        </span>
+                      </p>
+                    </div>
+
+                    <div className="flex lg:justify-end">
+                      <button
+                        type="button"
+                        onClick={() => selectTab('settings')}
+                        className="btn-sand w-full lg:w-auto !py-2 !px-4 !text-[12.5px]"
+                      >
+                        Update Status
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* 2. 4 Executive KPI Cards */}
+            <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+              <button
+                type="button"
+                onClick={() => selectTab('reports')}
+                className="rounded-2xl border border-stone-line bg-white p-4 text-left shadow-xs hover:border-teal-booking transition cursor-pointer"
+              >
+                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">
+                  Total Collections
+                </span>
+                <p className="mt-1 font-display text-[24px] sm:text-[26px] font-semibold text-teal-deep truncate">
+                  {formatPHP(totalRevenue)}
+                </p>
+                <p className="text-[12px] text-teal-deep/60">
+                  {todayPaidCount} payment{todayPaidCount === 1 ? '' : 's'} today
+                </p>
+              </button>
+
+              <Link
+                href="/staff?tab=reservations"
+                className="rounded-2xl border border-stone-line bg-white p-4 text-left shadow-xs hover:border-teal-booking transition"
+              >
+                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">
+                  Reservations
+                </span>
+                <p className="mt-1 font-display text-[28px] font-semibold text-teal-booking">
+                  {activeReservationsCount}
+                </p>
+                <p className="text-[12px] text-teal-deep/60">
+                  {pendingProofsCount} proof{pendingProofsCount === 1 ? '' : 's'} awaiting desk
+                </p>
+              </Link>
+
+              <div className="rounded-2xl border border-stone-line bg-white p-4 shadow-xs">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">
+                  Guests Served
+                </span>
+                <p className="mt-1 font-display text-[28px] font-semibold text-teal-deep">
+                  {totalGuestsServed}
+                </p>
+                <p className="text-[12px] text-teal-deep/60">{todayGuestsServed} today</p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => selectTab('cms')}
+                className="rounded-2xl border border-stone-line bg-white p-4 text-left shadow-xs hover:border-sand transition cursor-pointer"
+              >
+                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">
+                  Guest Inquiries
+                </span>
+                <p className="mt-1 font-display text-[28px] font-semibold text-sand">
+                  {newInquiriesCount}
+                  <span className="text-[14px] font-normal text-teal-deep/55">
+                    /{inquiries.length}
+                  </span>
+                </p>
+                <p className="text-[12px] text-teal-deep/60">New awaiting reply</p>
+              </button>
+            </div>
+
+            {/* 3. Quick Management Grid */}
+            <div>
+              <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-teal-deep/60">
+                Quick Management
+              </p>
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <button
+                  type="button"
+                  onClick={() => selectTab('pricing')}
+                  className="flex flex-col gap-2 rounded-2xl border border-stone-line bg-white p-4 text-left shadow-xs hover:border-sand transition cursor-pointer"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sand/12 text-sand">
+                    <Calculator className="h-4.5 w-4.5" />
+                  </span>
+                  <span className="font-semibold text-[14px] text-teal-deep">Rate Simulator</span>
+                  <span className="text-[12px] text-teal-deep/60">Admission &amp; peak rules</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => selectTab('inventory')}
+                  className="flex flex-col gap-2 rounded-2xl border border-stone-line bg-white p-4 text-left shadow-xs hover:border-teal-booking transition cursor-pointer"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E6F3F0] text-[#14594C]">
+                    <Home className="h-4.5 w-4.5" />
+                  </span>
+                  <span className="font-semibold text-[14px] text-teal-deep">Cottage Rules</span>
+                  <span className="text-[12px] text-teal-deep/60">
+                    {cottages.length} cottages managed
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => selectTab('cms')}
+                  className="flex flex-col gap-2 rounded-2xl border border-stone-line bg-white p-4 text-left shadow-xs hover:border-teal-booking transition cursor-pointer"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-booking/12 text-teal-booking">
+                    <Megaphone className="h-4.5 w-4.5" />
+                  </span>
+                  <span className="font-semibold text-[14px] text-teal-deep">Publish Notice</span>
+                  <span className="text-[12px] text-teal-deep/60">
+                    {announcements.length} active notices
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => selectTab('users_audit')}
+                  className="flex flex-col gap-2 rounded-2xl border border-stone-line bg-white p-4 text-left shadow-xs hover:border-teal-deep transition cursor-pointer"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-cream text-teal-deep">
+                    <Users className="h-4.5 w-4.5" />
+                  </span>
+                  <span className="font-semibold text-[14px] text-teal-deep">Roles &amp; Audit</span>
+                  <span className="text-[12px] text-teal-deep/60">
+                    {profiles.length} accounts tracked
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* 4. Two-Column Analytics & Activity Preview */}
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+              <div className="lg:col-span-5 rounded-2xl border border-stone-line bg-white p-5 shadow-xs space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-display text-[20px] font-semibold text-teal-deep">
+                    Revenue Split &amp; Mix
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => selectTab('reports')}
+                    className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-sand-dark hover:underline cursor-pointer"
+                  >
+                    Full Reports <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <div className="space-y-3">
+                  <div>
+                    <div className="flex justify-between text-[13px] mb-1">
+                      <span className="text-teal-deep/75">Admission Revenue</span>
+                      <strong>
+                        {formatPHP(allAdmissionRev)} ({admissionSharePct}%)
+                      </strong>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-canvas">
+                      <div
+                        className="h-full rounded-full bg-teal-booking"
+                        style={{ width: `${admissionSharePct}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between text-[13px] mb-1">
+                      <span className="text-teal-deep/75">Cottage Revenue</span>
+                      <strong>
+                        {formatPHP(allCottageRev)} ({cottageSharePct}%)
+                      </strong>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-canvas">
+                      <div
+                        className="h-full rounded-full bg-sand"
+                        style={{ width: `${cottageSharePct}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="border-t border-stone-line/70 pt-3 grid grid-cols-2 gap-2 text-[12.5px]">
+                  {Object.entries(methodTotals).map(([method, amt]) => (
+                    <div key={method} className="rounded-xl bg-canvas/65 px-3 py-2">
+                      <span className="block text-[10.5px] font-semibold uppercase text-teal-deep/60">
+                        {method.replace('_', ' ')}
+                      </span>
+                      <strong className="text-teal-deep">{formatPHP(amt)}</strong>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="lg:col-span-7 rounded-2xl border border-stone-line bg-white p-5 shadow-xs space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-display text-[20px] font-semibold text-teal-deep">
+                    Recent Audit Activity
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => selectTab('users_audit')}
+                    className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-sand-dark hover:underline cursor-pointer"
+                  >
+                    Audit Trail <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                {auditLogs.length === 0 ? (
+                  <p className="rounded-xl bg-canvas/70 py-8 text-center text-[13.5px] text-teal-deep/60">
+                    No audit activity recorded yet.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-stone-line/70">
+                    {auditLogs.slice(0, 4).map((log) => (
+                      <div key={log.id} className="py-3 first:pt-0 last:pb-0 flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="min-w-0">
+                          <span className="font-mono text-[11.5px] font-semibold text-teal-booking">
+                            {log.action}
+                          </span>
+                          <p className="text-[13px] text-teal-deep/80 truncate">
+                            {log.actor_email || 'System'} · {log.entity_type} #{log.entity_id}
+                          </p>
+                        </div>
+                        <span className="text-[11.5px] text-teal-deep/55 whitespace-nowrap shrink-0">
+                          {new Date(log.created_at).toLocaleString()}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
       {/* ============================================================== */}
       {/* TAB 1: REPORTS & REVENUE ANALYTICS (Sec. 14)                   */}
       {/* ============================================================== */}
       {tab === 'reports' && (
-        <div className="space-y-6">
-          <div className="no-print flex flex-wrap items-center justify-between gap-4">
+        <>
+          <div className="no-print space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="inline-flex gap-1 rounded-full border border-stone-line bg-white p-1">
               <button
                 type="button"
@@ -474,12 +1049,21 @@ export function AdminPortalClient({
                 Today ({today})
               </button>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={exportingExcel}
+                onClick={exportReportExcel}
+                className="btn-teal !py-2 !px-4 !text-[12px]"
+              >
+                <FileSpreadsheet className="h-4 w-4" />
+                {exportingExcel ? 'Generating...' : 'Export Excel (.xlsx)'}
+              </button>
               <button type="button" onClick={exportReportCSV} className="btn-outline-sand !py-2 !px-4 !text-[12px]">
                 <Download className="h-4 w-4" /> Export CSV
               </button>
-              <button type="button" onClick={() => window.print()} className="btn-sand !py-2 !px-4 !text-[12px]">
-                <Printer className="h-4 w-4" /> Print Summary
+              <button type="button" onClick={handlePrintReport} className="btn-sand !py-2 !px-4 !text-[12px]">
+                <Printer className="h-4 w-4" /> Print / Save PDF
               </button>
             </div>
           </div>
@@ -518,11 +1102,34 @@ export function AdminPortalClient({
               </div>
             </div>
 
-            <div className="lg:col-span-7 rounded-2xl border border-stone-line bg-white p-6 shadow-xs">
+            <div className="lg:col-span-7 rounded-2xl border border-stone-line bg-white p-5 sm:p-6 shadow-xs">
               <h3 className="font-display text-[20px] font-semibold mb-4">
                 Cottage Utilization &amp; Revenue
               </h3>
-              <div className="overflow-x-auto">
+              {/* Mobile Stacked Cottage Stats */}
+              <div className="md:hidden space-y-2.5">
+                {cottageStats.map((row) => (
+                  <div
+                    key={row.cottage.id}
+                    className="rounded-xl border border-stone-line/80 bg-canvas/45 p-3.5 space-y-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-semibold text-[14px] text-teal-deep">
+                        {row.cottage.name} ({row.cottage.code})
+                      </p>
+                      <StatusBadge status={row.cottage.status} />
+                    </div>
+                    <div className="flex items-center justify-between text-[12.5px] text-teal-deep/75">
+                      <span>
+                        {row.reservationsCount} res · {row.visitsCount} uses
+                      </span>
+                      <strong className="text-teal-deep">{formatPHP(row.revenue)}</strong>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left border-collapse text-[13.5px]">
                   <thead>
                     <tr className="border-b border-stone-line text-[11px] uppercase tracking-[0.14em] text-teal-deep/65">
@@ -552,7 +1159,10 @@ export function AdminPortalClient({
               </div>
             </div>
           </div>
-        </div>
+          </div>
+
+          <AdminReportPrintView settings={settings} report={reportData} />
+        </>
       )}
 
       {/* ============================================================== */}
@@ -740,11 +1350,52 @@ export function AdminPortalClient({
       {/* ============================================================== */}
       {tab === 'inventory' && (
         <div className="space-y-8">
-          <div className="rounded-2xl border border-stone-line bg-white p-6 shadow-xs">
+          <div className="rounded-2xl border border-stone-line bg-white p-5 sm:p-6 shadow-xs">
             <h3 className="font-display text-[21px] font-semibold mb-4">
               Cottage Inventory &amp; Booking Eligibility
             </h3>
-            <div className="overflow-x-auto">
+            {/* Mobile Stacked Cottage Cards */}
+            <div className="md:hidden space-y-3">
+              {cottages.map((c) => (
+                <div
+                  key={c.id}
+                  className="rounded-xl border border-stone-line/80 bg-canvas/45 p-4 space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-sand-dark">
+                        {c.code} · {c.zone}
+                      </p>
+                      <p className="font-display text-[18px] font-semibold text-teal-deep">
+                        {c.name}
+                      </p>
+                      <p className="text-[12.5px] text-teal-deep/70">
+                        {c.category} · Max {c.max_capacity} guests
+                      </p>
+                    </div>
+                    <StatusBadge status={c.status} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleCottageEligibility(c, 'reservation_eligible')}
+                      className="btn-outline-sand !px-3 !py-2 !text-[11.5px]"
+                    >
+                      Advance: {c.reservation_eligible ? 'On' : 'Off'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleCottageEligibility(c, 'walkin_eligible')}
+                      className="btn-outline-sand !px-3 !py-2 !text-[11.5px]"
+                    >
+                      Walk-In: {c.walkin_eligible ? 'On' : 'Off'}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full min-w-[720px] text-left border-collapse text-[13.5px]">
                 <thead>
                   <tr className="border-b border-stone-line bg-canvas/60 text-[11px] uppercase tracking-[0.14em] text-teal-deep/70">
@@ -1010,12 +1661,39 @@ export function AdminPortalClient({
       {/* TAB 6: STAFF ROLES & IMMUTABLE AUDIT LOGS                      */}
       {/* ============================================================== */}
       {tab === 'users_audit' && (
-        <div className="space-y-8">
-          <div className="rounded-2xl border border-stone-line bg-white p-6 shadow-xs">
+        <div className="space-y-6">
+          <div className="rounded-2xl border border-stone-line bg-white p-5 sm:p-6 shadow-xs">
             <h3 className="font-display text-[20px] font-semibold mb-4">
               User Accounts &amp; Role-Based Access Control
             </h3>
-            <div className="overflow-x-auto">
+            {/* Mobile Stacked User Cards */}
+            <div className="md:hidden space-y-3">
+              {profiles.map((p) => (
+                <div
+                  key={p.id}
+                  className="rounded-xl border border-stone-line/80 bg-canvas/45 p-4 space-y-2.5"
+                >
+                  <div>
+                    <p className="font-semibold text-[14.5px] text-teal-deep">
+                      {p.full_name || '—'}
+                    </p>
+                    <p className="text-[12.5px] text-teal-deep/75 break-all">{p.email}</p>
+                    {p.phone && <p className="text-[12px] text-teal-deep/60">{p.phone}</p>}
+                  </div>
+                  <select
+                    value={p.role}
+                    onChange={(e) => handleUpdateUserRole(p, e.target.value as Profile['role'])}
+                    className="input-editorial w-full !py-2 !text-[13px]"
+                  >
+                    <option value="guest">Guest / Customer</option>
+                    <option value="staff">Reception &amp; Cashier Staff</option>
+                    <option value="admin">Resort Manager / Admin</option>
+                  </select>
+                </div>
+              ))}
+            </div>
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full min-w-[640px] text-left border-collapse text-[13.5px]">
                 <thead>
                   <tr className="border-b border-stone-line bg-canvas/60 text-[11px] uppercase tracking-[0.14em] text-teal-deep/70">
@@ -1049,14 +1727,48 @@ export function AdminPortalClient({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-stone-line bg-white p-6 shadow-xs">
+          <div className="rounded-2xl border border-stone-line bg-white p-5 sm:p-6 shadow-xs">
             <div className="flex items-center gap-2 mb-4">
               <FileText className="h-5 w-5 text-teal-booking" />
               <h3 className="font-display text-[20px] font-semibold">
                 Immutable Audit Trail ({auditLogs.length} latest records)
               </h3>
             </div>
-            <div className="overflow-x-auto">
+            {/* Mobile Stacked Audit Cards */}
+            <div className="md:hidden space-y-2.5">
+              {auditLogs.length === 0 ? (
+                <p className="py-6 text-center text-teal-deep/60 text-[13.5px]">
+                  No audit events recorded yet.
+                </p>
+              ) : (
+                auditLogs.map((log) => (
+                  <div
+                    key={log.id}
+                    className="rounded-xl border border-stone-line/80 bg-canvas/45 p-3.5 space-y-1 text-[12.5px]"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-mono text-[11px] font-semibold text-teal-booking break-all">
+                        {log.action}
+                      </span>
+                      <span className="text-[10.5px] uppercase text-teal-deep/55 shrink-0">
+                        {log.actor_role}
+                      </span>
+                    </div>
+                    <p className="text-teal-deep font-medium">
+                      {log.actor_email || 'System'} · {log.entity_type} #{log.entity_id}
+                    </p>
+                    <p className="text-teal-deep/75 break-words">
+                      {log.reason || JSON.stringify(log.new_values ?? {})}
+                    </p>
+                    <p className="text-[11px] text-teal-deep/55">
+                      {new Date(log.created_at).toLocaleString()}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full min-w-[760px] text-left border-collapse text-[12.5px]">
                 <thead>
                   <tr className="border-b border-stone-line bg-canvas/60 text-[10.5px] uppercase tracking-[0.14em] text-teal-deep/70">
@@ -1098,6 +1810,7 @@ export function AdminPortalClient({
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </PortalAppShell>
   );
 }

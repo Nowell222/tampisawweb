@@ -27,14 +27,21 @@ import type { Reservation } from '@/types/resort';
 
 export const dynamic = 'force-dynamic';
 
-export default async function HomePage() {
-  const [data, { userId, profile }] = await Promise.all([
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ preview?: string }>;
+}) {
+  const [{ preview }, data, { userId, profile }] = await Promise.all([
+    searchParams,
     getPublicResortData(),
     getCurrentUserProfile(),
   ]);
 
-  if (profile?.role === 'guest') {
-    redirect('/portal');
+  if (preview !== '1') {
+    if (profile?.role === 'guest') redirect('/portal');
+    if (profile?.role === 'staff') redirect('/staff');
+    if (profile?.role === 'admin') redirect('/admin');
   }
 
   let activeReservations: Reservation[] = [];

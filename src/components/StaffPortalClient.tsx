@@ -1,14 +1,18 @@
 'use client';
 
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowRight,
   CheckCircle2,
   ClipboardList,
   CreditCard,
+  Droplets,
   ExternalLink,
   Home,
+  LayoutDashboard,
   LogIn,
   LogOut,
   Minus,
@@ -16,9 +20,9 @@ import {
   Printer,
   RefreshCw,
   Search,
+  Shield,
   Sparkles,
   UserPlus,
-  Users,
   Wallet,
   XCircle,
 } from 'lucide-react';
@@ -30,6 +34,12 @@ import {
   getTodayManilaISO,
 } from '@/lib/pricing';
 import { StatusBadge } from '@/components/StatusBadge';
+import {
+  PortalAppShell,
+  type PortalBottomNavItem,
+  type PortalOperationsLink,
+  type PortalSidebarItem,
+} from '@/components/PortalAppShell';
 import type {
   AdmissionRateRule,
   CashierShift,
@@ -63,9 +73,33 @@ interface StaffPortalClientProps {
   payments: Payment[];
   receipts: Receipt[];
   activeShift: CashierShift | null;
+  initialTab?: StaffTab;
 }
 
-type StaffTab = 'queue' | 'reservations' | 'occupancy' | 'cashier';
+export type StaffTab = 'overview' | 'queue' | 'reservations' | 'occupancy' | 'cashier';
+
+const STAFF_TAB_META: Record<StaffTab, { title: string; subtitle: string }> = {
+  overview: {
+    title: 'Operations Dashboard',
+    subtitle: 'Live spring capacity, urgent desk queues, and shift status',
+  },
+  queue: {
+    title: 'Walk-In Queue',
+    subtitle: 'Call waiting guests, verify headcount, and settle counter admission',
+  },
+  reservations: {
+    title: 'Reservations & Proofs',
+    subtitle: 'Verify deposit proofs, check in confirmed guests, and handle requests',
+  },
+  occupancy: {
+    title: 'Admitted & Cottages',
+    subtitle: 'Check out departing groups and manage cottage cleaning turnover',
+  },
+  cashier: {
+    title: 'Cashier & Receipts',
+    subtitle: 'Open or reconcile your shift and reprint payment acknowledgements',
+  },
+};
 
 export function StaffPortalClient({
   settings,
@@ -82,9 +116,20 @@ export function StaffPortalClient({
   payments: initialPayments,
   receipts: initialReceipts,
   activeShift: initialShift,
+  initialTab = 'overview',
 }: StaffPortalClientProps) {
   const router = useRouter();
-  const [tab, setTab] = useState<StaffTab>('queue');
+  const [tab, setTab] = useState<StaffTab>(initialTab);
+
+  function selectTab(next: string) {
+    const valid: StaffTab[] = ['overview', 'queue', 'reservations', 'occupancy', 'cashier'];
+    const target: StaffTab = valid.includes(next as StaffTab) ? (next as StaffTab) : 'overview';
+    setTab(target);
+    if (typeof window !== 'undefined') {
+      const nextUrl = target === 'overview' ? '/staff' : `/staff?tab=${target}`;
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }
   const [searchQuery, setSearchQuery] = useState('');
   const [walkins, setWalkins] = useState(initialWalkins);
   const [reservations, setReservations] = useState(initialReservations);
@@ -905,167 +950,510 @@ export function StaffPortalClient({
     .filter((p) => p.method !== 'cash')
     .reduce((s, p) => s + Number(p.amount), 0);
 
+  const cleaningCottagesCount = cottages.filter((c) => c.status === 'cleaning').length;
+  const activeWalkinQueue = walkins.filter((w) =>
+    ['submitted', 'waiting', 'called', 'verifying', 'awaiting_payment'].includes(w.status)
+  );
+  const firstName = (staffProfile.full_name || staffProfile.email || 'Staff').split(' ')[0];
+  const meta = STAFF_TAB_META[tab];
+
+  const sidebarItems: PortalSidebarItem[] = [
+    { key: 'overview', label: 'Dashboard', icon: LayoutDashboard },
+    { key: 'queue', label: 'Walk-In Queue', icon: ClipboardList, badge: queueWaitingCount },
+    { key: 'reservations', label: 'Reservations & Proofs', icon: CreditCard, badge: pendingProofsCount },
+    { key: 'occupancy', label: 'Check-In & Cottages', icon: Home, badge: activeVisits.length },
+    { key: 'cashier', label: 'Cashier & Receipts', icon: Wallet },
+  ];
+
+  const bottomNavItems: PortalBottomNavItem[] = [
+    { key: 'overview', label: 'Home', icon: LayoutDashboard, activeKeys: ['overview'] },
+    { key: 'queue', label: 'Queue', icon: ClipboardList, activeKeys: ['queue'], badge: queueWaitingCount },
+    { key: 'reservations', label: 'Bookings', icon: CreditCard, activeKeys: ['reservations'], badge: pendingProofsCount },
+    { key: 'occupancy', label: 'Cottages', icon: Home, activeKeys: ['occupancy'], badge: activeVisits.length },
+    { key: 'cashier', label: 'Cashier', icon: Wallet, activeKeys: ['cashier'] },
+  ];
+
+  const operationsLinks: PortalOperationsLink[] = [
+    ...(staffProfile.role === 'admin'
+      ? [{ label: 'Manager Admin', href: '/admin', icon: Shield, highlight: true }]
+      : []),
+    { label: 'Public Website', href: '/?preview=1', icon: ExternalLink },
+  ];
+
   return (
-    <div className="space-y-8">
-      {/* LIVE OPERATIONS KPI STRIP (Sec. 9.1 & 10.3) */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-6">
-        <div className="rounded-2xl border border-stone-line bg-white p-4 shadow-xs">
-          <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">
-            Live Admitted Guests
-          </span>
-          <p className="mt-1 font-display text-[30px] font-semibold text-teal-deep">
-            {currentAdmittedGuests}
-            <span className="text-[14px] font-normal text-teal-deep/55">
-              /{settings.max_pool_capacity}
-            </span>
-          </p>
-          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-canvas">
-            <div
-              className={`h-full rounded-full ${poolCapPct >= 85 ? 'bg-[#8B2C2C]' : 'bg-teal-booking'}`}
-              style={{ width: `${poolCapPct}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-stone-line bg-white p-4 shadow-xs">
-          <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">
-            Expected Today
-          </span>
-          <p className="mt-1 font-display text-[30px] font-semibold text-teal-deep">
-            {expectedConfirmedGuestsToday}
-          </p>
-          <p className="text-[11px] text-teal-deep/60">Confirmed arrivals</p>
-        </div>
-
-        <div className="rounded-2xl border border-stone-line bg-white p-4 shadow-xs">
-          <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">
-            Walk-In Queue
-          </span>
-          <p className="mt-1 font-display text-[30px] font-semibold text-sand">
-            {queueWaitingCount}
-          </p>
-          <p className="text-[11px] text-teal-deep/60">Groups awaiting desk</p>
-        </div>
-
-        <div className="rounded-2xl border border-stone-line bg-white p-4 shadow-xs">
-          <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">
-            Proofs to Verify
-          </span>
-          <p className="mt-1 font-display text-[30px] font-semibold text-teal-booking">
-            {pendingProofsCount}
-          </p>
-          <p className="text-[11px] text-teal-deep/60">Manual deposits</p>
-        </div>
-
-        <div className="rounded-2xl border border-stone-line bg-white p-4 shadow-xs">
-          <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">
-            Available Cottages
-          </span>
-          <p className="mt-1 font-display text-[30px] font-semibold text-[#14594C]">
-            {availableCottagesCount}
-            <span className="text-[14px] font-normal text-teal-deep/55">/{cottages.length}</span>
-          </p>
-          <p className="text-[11px] text-teal-deep/60">Ready for guests</p>
-        </div>
-
-        <div className="rounded-2xl border border-stone-line bg-white p-4 shadow-xs">
-          <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">
-            Cashier Shift
-          </span>
-          <p className="mt-1 font-display text-[22px] font-semibold text-teal-deep">
-            {activeShift ? 'OPEN' : 'CLOSED'}
-          </p>
-          <p className="text-[11px] text-teal-deep/60">
-            {activeShift ? formatPHP(shiftCashTotal + shiftNonCashTotal) : 'Open in Cashier tab'}
-          </p>
-        </div>
-      </div>
-
-      {/* Capacity Warning Alert (Sec. 10.4) */}
-      {poolCapPct >= 80 && (
-        <div className="flex items-center gap-3 rounded-xl border border-[#E8BEBE] bg-[#FBEAEA] px-5 py-3.5 text-[13.5px] text-[#8B2C2C]">
-          <AlertTriangle className="h-5 w-5 shrink-0" />
-          <span>
-            <strong>Pool Capacity Alert ({poolCapPct}%):</strong> {currentAdmittedGuests} guests
-            currently admitted out of {settings.max_pool_capacity} safe pool capacity limit.
-          </span>
-        </div>
-      )}
-
-      {bannerMsg && (
-        <div
-          className={`flex items-center justify-between rounded-xl border px-5 py-3.5 text-[13.5px] ${
-            bannerMsg.type === 'ok'
-              ? 'border-[#B8DDD5] bg-[#E6F3F0] text-[#14594C]'
-              : 'border-[#E8BEBE] bg-[#FBEAEA] text-[#8B2C2C]'
-          }`}
+    <PortalAppShell
+      settings={settings}
+      profile={staffProfile}
+      roleBadge={staffProfile.role === 'admin' ? 'Admin · Desk Mode' : 'Reception & Cashier'}
+      title={meta.title}
+      subtitle={meta.subtitle}
+      sidebarItems={sidebarItems}
+      bottomNavItems={bottomNavItems}
+      operationsLinks={operationsLinks}
+      activeKey={tab}
+      onSelectKey={selectTab}
+      headerAction={
+        <button
+          type="button"
+          onClick={() => setManualOpen(true)}
+          className="btn-sand !py-2 !px-3.5 !text-[12px]"
         >
-          <span>{bannerMsg.text}</span>
-          <button type="button" onClick={() => setBannerMsg(null)} className="text-xs font-semibold uppercase cursor-pointer">
-            Dismiss
-          </button>
-        </div>
-      )}
+          <UserPlus className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Manual Walk-In</span>
+          <span className="sm:hidden">Walk-In</span>
+        </button>
+      }
+    >
+      <div className="space-y-6">
+        {/* Capacity Warning Alert (Sec. 10.4) */}
+        {poolCapPct >= 80 && (
+          <div className="flex items-center gap-3 rounded-xl border border-[#E8BEBE] bg-[#FBEAEA] px-5 py-3.5 text-[13.5px] text-[#8B2C2C]">
+            <AlertTriangle className="h-5 w-5 shrink-0" />
+            <span>
+              <strong>Pool Capacity Alert ({poolCapPct}%):</strong> {currentAdmittedGuests} guests
+              currently admitted out of {settings.max_pool_capacity} safe pool capacity limit.
+            </span>
+          </div>
+        )}
 
-      {/* Search & Quick Action Bar */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-stone-line bg-white p-4 shadow-xs md:flex-row md:items-center md:justify-between">
-        <div className="relative flex-1 max-w-xl">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-teal-deep/50" />
-          <input
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search reference (W-..., R-...), scan/paste QR token, guest name, or phone..."
-            className="input-editorial !pl-9"
-          />
-        </div>
-
-        <div className="flex flex-wrap gap-2.5">
-          <button
-            type="button"
-            onClick={() => setManualOpen(true)}
-            className="btn-sand !px-4 !py-2.5 !text-[12px]"
+        {bannerMsg && (
+          <div
+            className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-[13.5px] ${
+              bannerMsg.type === 'ok'
+                ? 'border-[#B8DDD5] bg-[#E6F3F0] text-[#14594C]'
+                : 'border-[#E8BEBE] bg-[#FBEAEA] text-[#8B2C2C]'
+            }`}
           >
-            <UserPlus className="h-4 w-4" /> Manual Walk-In
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={handleReleaseExpiredHolds}
-            className="btn-outline-sand !px-4 !py-2.5 !text-[12px]"
-          >
-            <RefreshCw className="h-3.5 w-3.5" /> Release Expired Holds
-          </button>
-        </div>
-      </div>
-
-      {/* Staff Workspace Tabs */}
-      <div className="flex flex-wrap gap-1.5 rounded-2xl border border-stone-line bg-white p-1.5 w-fit max-w-full">
-        {(
-          [
-            { id: 'queue', label: `Reception Queue (${queueWaitingCount})`, icon: ClipboardList },
-            { id: 'reservations', label: `Reservations & Proofs (${pendingProofsCount})`, icon: CreditCard },
-            { id: 'occupancy', label: `Check-In / Out & Cottages (${activeVisits.length})`, icon: Home },
-            { id: 'cashier', label: 'Cashier Shift & Receipts', icon: Wallet },
-          ] as const
-        ).map((item) => {
-          const Icon = item.icon;
-          return (
+            <span>{bannerMsg.text}</span>
             <button
-              key={item.id}
               type="button"
-              onClick={() => setTab(item.id)}
-              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-[12.5px] font-semibold transition cursor-pointer ${
-                tab === item.id
-                  ? 'bg-teal-deep text-white shadow-xs'
-                  : 'text-teal-deep/65 hover:bg-cream hover:text-teal-deep'
-              }`}
+              onClick={() => setBannerMsg(null)}
+              className="text-xs font-semibold uppercase shrink-0 cursor-pointer"
             >
-              <Icon className="h-4 w-4" />
-              {item.label}
+              Dismiss
             </button>
-          );
-        })}
-      </div>
+          </div>
+        )}
+
+        {/* ============================================================== */}
+        {/* TAB 0: ROLE-BASED STAFF OPERATIONS DASHBOARD                   */}
+        {/* ============================================================== */}
+        {tab === 'overview' && (
+          <div className="space-y-6">
+            {/* 1. Photo-Backed Operations Hero Card */}
+            <div className="relative overflow-hidden rounded-3xl bg-teal-deep text-white shadow-md">
+              <Image
+                src="/images/hero-spring.jpg"
+                alt={settings.resort_name}
+                fill
+                priority
+                sizes="(max-width: 1024px) 100vw, 1080px"
+                className="object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#102420]/94 via-[#16302B]/68 to-[#16302B]/32" />
+
+              <div className="relative z-10 flex min-h-[250px] flex-col justify-between gap-6 p-5 sm:p-7">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/12 px-3 py-1 text-[11.5px] font-medium text-white/95 backdrop-blur-xs">
+                      <Droplets className="h-3.5 w-3.5 text-emerald-300" />
+                      {settings.operating_hours_label}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => selectTab('cashier')}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11.5px] font-semibold backdrop-blur-xs cursor-pointer ${
+                        activeShift
+                          ? 'border-emerald-300/40 bg-emerald-950/50 text-emerald-200'
+                          : 'border-amber-300/40 bg-amber-950/50 text-amber-200'
+                      }`}
+                    >
+                      <Wallet className="h-3.5 w-3.5" />
+                      {activeShift
+                        ? `Shift Open · ${formatPHP(shiftCashTotal + shiftNonCashTotal)}`
+                        : 'Shift Closed'}
+                    </button>
+                  </div>
+                  <StatusBadge status={settings.operating_status} className="!py-0.5" />
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <h2 className="font-display text-[28px] sm:text-[34px] font-semibold leading-tight">
+                      Front Desk · {firstName}
+                    </h2>
+                    <p className="mt-1 max-w-2xl text-[13.5px] leading-relaxed text-white/85">
+                      {settings.water_condition_note || settings.tagline}
+                    </p>
+                  </div>
+
+                  {/* Integrated Live Pool Capacity Strip */}
+                  <div className="flex flex-col gap-4 rounded-2xl border border-white/15 bg-[#102420]/55 p-4 backdrop-blur-md lg:flex-row lg:items-center lg:justify-between">
+                    <div className="flex-1 min-w-0 space-y-2">
+                      <div className="flex items-center justify-between gap-2 text-[12.5px]">
+                        <span className="font-semibold uppercase tracking-[0.08em] text-emerald-200">
+                          Live Spring Capacity
+                        </span>
+                        <span className="font-semibold text-white">
+                          {currentAdmittedGuests} / {settings.max_pool_capacity} admitted ({poolCapPct}%)
+                        </span>
+                      </div>
+                      <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/15">
+                        <div
+                          className={`h-full rounded-full transition-all ${
+                            poolCapPct >= 85
+                              ? 'bg-rose-400'
+                              : poolCapPct >= 65
+                                ? 'bg-amber-300'
+                                : 'bg-emerald-400'
+                          }`}
+                          style={{ width: `${poolCapPct}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setManualOpen(true)}
+                        className="btn-sand !py-2 !px-4 !text-[12.5px]"
+                      >
+                        <UserPlus className="h-4 w-4" /> Manual Walk-In
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => selectTab(activeShift ? 'queue' : 'cashier')}
+                        className="rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[12.5px] font-semibold text-white hover:bg-white/20 transition cursor-pointer"
+                      >
+                        {activeShift ? 'Open Queue' : 'Open Shift'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* 2. Urgent Attention Strip */}
+            {(pendingProofsCount > 0 || queueWaitingCount > 0 || cleaningCottagesCount > 0) && (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {pendingProofsCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => selectTab('reservations')}
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-[#BDD3E3] bg-[#E8F0F6] p-4 text-left hover:border-[#8DB4CE] transition cursor-pointer"
+                  >
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-booking">
+                        Needs Verification
+                      </p>
+                      <p className="mt-0.5 font-display text-[22px] font-semibold text-teal-deep">
+                        {pendingProofsCount} Deposit {pendingProofsCount === 1 ? 'Proof' : 'Proofs'}
+                      </p>
+                    </div>
+                    <ArrowRight className="h-5 w-5 text-teal-booking shrink-0" />
+                  </button>
+                )}
+
+                {queueWaitingCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => selectTab('queue')}
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-[#E7C6B5] bg-[#FDF1EB] p-4 text-left hover:border-sand transition cursor-pointer"
+                  >
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sand-dark">
+                        Awaiting Reception
+                      </p>
+                      <p className="mt-0.5 font-display text-[22px] font-semibold text-teal-deep">
+                        {queueWaitingCount} Walk-In {queueWaitingCount === 1 ? 'Group' : 'Groups'}
+                      </p>
+                    </div>
+                    <ArrowRight className="h-5 w-5 text-sand shrink-0" />
+                  </button>
+                )}
+
+                {cleaningCottagesCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => selectTab('occupancy')}
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-[#E7CFA1] bg-[#FBF3E4] p-4 text-left hover:border-[#D4AE6A] transition cursor-pointer"
+                  >
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#7D5211]">
+                        Turnover Needed
+                      </p>
+                      <p className="mt-0.5 font-display text-[22px] font-semibold text-teal-deep">
+                        {cleaningCottagesCount} Cleaning
+                      </p>
+                    </div>
+                    <ArrowRight className="h-5 w-5 text-[#7D5211] shrink-0" />
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* 3. Compact Live KPI Grid */}
+            <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+              <div className="rounded-2xl border border-stone-line bg-white p-4 shadow-xs">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">
+                  Expected Today
+                </span>
+                <p className="mt-1 font-display text-[30px] font-semibold text-teal-deep">
+                  {expectedConfirmedGuestsToday}
+                </p>
+                <p className="text-[12px] text-teal-deep/60">Confirmed guests</p>
+              </div>
+
+              <div className="rounded-2xl border border-stone-line bg-white p-4 shadow-xs">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">
+                  Available Cottages
+                </span>
+                <p className="mt-1 font-display text-[30px] font-semibold text-[#14594C]">
+                  {availableCottagesCount}
+                  <span className="text-[14px] font-normal text-teal-deep/55">/{cottages.length}</span>
+                </p>
+                <p className="text-[12px] text-teal-deep/60">Ready for guests</p>
+              </div>
+
+              <div className="rounded-2xl border border-stone-line bg-white p-4 shadow-xs">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">
+                  Active Groups
+                </span>
+                <p className="mt-1 font-display text-[30px] font-semibold text-teal-booking">
+                  {activeVisits.length}
+                </p>
+                <p className="text-[12px] text-teal-deep/60">Currently admitted</p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => selectTab('cashier')}
+                className="rounded-2xl border border-stone-line bg-white p-4 text-left shadow-xs hover:border-teal-booking transition cursor-pointer"
+              >
+                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">
+                  Cashier Shift
+                </span>
+                <p className="mt-1 font-display text-[24px] font-semibold text-teal-deep">
+                  {activeShift ? 'OPEN' : 'CLOSED'}
+                </p>
+                <p className="text-[12px] text-teal-deep/60">
+                  {activeShift ? formatPHP(shiftCashTotal + shiftNonCashTotal) : 'Tap to open shift'}
+                </p>
+              </button>
+            </div>
+
+            {/* 4. Quick Desk Actions */}
+            <div>
+              <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-teal-deep/60">
+                Quick Desk Actions
+              </p>
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <button
+                  type="button"
+                  onClick={() => setManualOpen(true)}
+                  className="flex flex-col gap-2 rounded-2xl border border-stone-line bg-white p-4 text-left shadow-xs hover:border-sand transition cursor-pointer"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sand/12 text-sand">
+                    <UserPlus className="h-4.5 w-4.5" />
+                  </span>
+                  <span className="font-semibold text-[14px] text-teal-deep">Manual Walk-In</span>
+                  <span className="text-[12px] text-teal-deep/60">Register at counter</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => selectTab('reservations')}
+                  className="flex flex-col gap-2 rounded-2xl border border-stone-line bg-white p-4 text-left shadow-xs hover:border-teal-booking transition cursor-pointer"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-booking/12 text-teal-booking">
+                    <CreditCard className="h-4.5 w-4.5" />
+                  </span>
+                  <span className="font-semibold text-[14px] text-teal-deep">Verify Proofs</span>
+                  <span className="text-[12px] text-teal-deep/60">
+                    {pendingProofsCount} pending deposit{pendingProofsCount === 1 ? '' : 's'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => selectTab('occupancy')}
+                  className="flex flex-col gap-2 rounded-2xl border border-stone-line bg-white p-4 text-left shadow-xs hover:border-teal-deep transition cursor-pointer"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E6F3F0] text-[#14594C]">
+                    <Sparkles className="h-4.5 w-4.5" />
+                  </span>
+                  <span className="font-semibold text-[14px] text-teal-deep">Cottage Turnover</span>
+                  <span className="text-[12px] text-teal-deep/60">
+                    {cleaningCottagesCount} awaiting cleaning
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={handleReleaseExpiredHolds}
+                  className="flex flex-col gap-2 rounded-2xl border border-stone-line bg-white p-4 text-left shadow-xs hover:border-teal-booking transition disabled:opacity-60 cursor-pointer"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-cream text-teal-deep">
+                    <RefreshCw className="h-4.5 w-4.5" />
+                  </span>
+                  <span className="font-semibold text-[14px] text-teal-deep">Release Holds</span>
+                  <span className="text-[12px] text-teal-deep/60">Clear expired slots</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 5. Live Desk Preview Grid */}
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              {/* Next in Walk-In Queue */}
+              <div className="rounded-2xl border border-stone-line bg-white p-5 shadow-xs space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-display text-[20px] font-semibold text-teal-deep">
+                    Next in Walk-In Queue
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => selectTab('queue')}
+                    className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-sand-dark hover:underline cursor-pointer"
+                  >
+                    View All <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                {activeWalkinQueue.length === 0 ? (
+                  <p className="rounded-xl bg-canvas/70 py-8 text-center text-[13.5px] text-teal-deep/60">
+                    No walk-in guests waiting right now.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {activeWalkinQueue.slice(0, 3).map((w) => (
+                      <div
+                        key={w.id}
+                        className="rounded-xl border border-stone-line/80 bg-canvas/45 p-3.5 space-y-2.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="font-semibold text-[14.5px] text-teal-deep">
+                              #{w.queue_number} · {w.representative_name}
+                            </p>
+                            <p className="text-[12px] text-teal-deep/65">
+                              {w.total_guests} guests · {sessionById(w.session_id)?.name} ·{' '}
+                              {formatPHP(Number(w.estimated_total))}
+                            </p>
+                          </div>
+                          <StatusBadge status={w.status} />
+                        </div>
+                        <div className="flex gap-2">
+                          {w.status === 'waiting' && (
+                            <button
+                              type="button"
+                              onClick={() => handleCallQueue(w)}
+                              className="btn-outline-sand flex-1 !py-1.5 !text-[12px]"
+                            >
+                              Call
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => openVerifyDrawer(w)}
+                            className="btn-sand flex-1 !py-1.5 !text-[12px]"
+                          >
+                            Verify &amp; Admit
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Currently Admitted Inside */}
+              <div className="rounded-2xl border border-stone-line bg-white p-5 shadow-xs space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-display text-[20px] font-semibold text-teal-deep">
+                    Currently Admitted Inside
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => selectTab('occupancy')}
+                    className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-sand-dark hover:underline cursor-pointer"
+                  >
+                    View All <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                {activeVisits.length === 0 ? (
+                  <p className="rounded-xl bg-canvas/70 py-8 text-center text-[13.5px] text-teal-deep/60">
+                    No groups currently checked in inside the resort.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {activeVisits.slice(0, 3).map((v) => (
+                      <div
+                        key={v.id}
+                        className="flex flex-col gap-2.5 rounded-xl border border-stone-line/80 bg-canvas/45 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-[14.5px] text-teal-deep">
+                            {v.guest_name}
+                          </p>
+                          <p className="text-[12px] text-teal-deep/65">
+                            {v.total_guests} guests ·{' '}
+                            {v.cottage_id
+                              ? `${cottageById(v.cottage_id)?.code}`
+                              : 'General Admission'}{' '}
+                            · In{' '}
+                            {new Date(v.actual_checkin_at).toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCheckoutTarget(v);
+                            setOvertimeFee('0');
+                            setCheckoutNotes('');
+                          }}
+                          className="btn-outline-sand !py-1.5 !px-3.5 !text-[12px] shrink-0"
+                        >
+                          <LogOut className="h-3.5 w-3.5" /> Check Out
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Search & Hold Release Bar (on Queue & Reservations tabs) */}
+        {(tab === 'queue' || tab === 'reservations') && (
+          <div className="flex flex-col gap-3 rounded-2xl border border-stone-line bg-white p-4 shadow-xs md:flex-row md:items-center md:justify-between">
+            <div className="relative flex-1 max-w-xl">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-teal-deep/50" />
+              <input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search reference (W-..., R-...), scan/paste QR token, guest name, or phone..."
+                className="input-editorial !pl-9"
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleReleaseExpiredHolds}
+                className="btn-outline-sand !px-4 !py-2.5 !text-[12px]"
+              >
+                <RefreshCw className="h-3.5 w-3.5" /> Release Expired Holds
+              </button>
+            </div>
+          </div>
+        )}
 
       {/* ============================================================== */}
       {/* TAB 1: RECEPTION WALK-IN QUEUE                                 */}
@@ -2056,6 +2444,7 @@ export function StaffPortalClient({
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </PortalAppShell>
   );
 }
