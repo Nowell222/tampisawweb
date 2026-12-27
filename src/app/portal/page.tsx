@@ -39,13 +39,13 @@ export default async function GuestPortalPage() {
     <div className="min-h-screen bg-canvas text-teal-deep">
       <SiteHeader settings={data.settings} profile={profile} />
 
-      <main className="pt-[114px] pb-20">
+      <main className="pt-[76px] pb-20">
         <section className="border-b border-stone-line bg-teal-deep py-12 text-white">
           <div className="mx-auto max-w-[1320px] px-6 lg:px-12">
-            <p className="font-display text-[12px] font-semibold uppercase tracking-[0.26em] text-sand">
-              Guest Sanctuary Portal
+            <p className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-emerald-300">
+              Guest Portal
             </p>
-            <h1 className="mt-1.5 font-display text-[36px] font-bold uppercase tracking-[0.12em]">
+            <h1 className="mt-1.5 font-display text-[34px] sm:text-[40px] font-semibold leading-tight">
               Welcome, {profile.full_name || profile.email}
             </h1>
             <p className="mt-2 text-[14.5px] text-white/80">

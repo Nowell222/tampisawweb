@@ -49,15 +49,15 @@ export function ContactInquiryForm({ settings }: { settings: ResortSettings }) {
   }
 
   return (
-    <section id="contact" className="bg-white py-20 border-t border-stone-line">
+    <section id="contact" className="border-t border-stone-line bg-canvas py-20">
       <div className="mx-auto max-w-[1320px] px-6 lg:px-12">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
           {/* Left: Official Contact & Directions */}
           <div className="lg:col-span-5">
-            <p className="font-display text-[12px] font-semibold uppercase tracking-[0.26em] text-sand-dark">
+            <p className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-teal-booking">
               Location &amp; Concierge
             </p>
-            <h2 className="mt-2 font-display text-[34px] font-semibold uppercase tracking-[0.12em] text-teal-deep">
+            <h2 className="mt-2 font-display text-[32px] sm:text-[38px] font-semibold leading-tight text-teal-deep">
               Plan Your Visit
             </h2>
             <p className="mt-4 text-[14.5px] leading-relaxed text-teal-deep/75">
@@ -65,9 +65,11 @@ export function ContactInquiryForm({ settings }: { settings: ResortSettings }) {
               conditions? Reach our reception team directly.
             </p>
 
-            <div className="mt-8 space-y-5 border-t border-stone-line pt-6 text-[14.5px]">
+            <div className="mt-8 space-y-4 rounded-2xl border border-stone-line bg-white p-6 text-[14.5px] shadow-xs">
               <div className="flex items-start gap-3">
-                <MapPin className="h-5 w-5 text-sand-dark shrink-0 mt-0.5" />
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cream text-teal-booking">
+                  <MapPin className="h-4 w-4" />
+                </div>
                 <div>
                   <p className="font-medium text-teal-deep">{settings.address}</p>
                   {settings.map_url && (
@@ -75,7 +77,7 @@ export function ContactInquiryForm({ settings }: { settings: ResortSettings }) {
                       href={settings.map_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-1 inline-flex items-center gap-1 text-[12.5px] font-display uppercase tracking-[0.14em] text-sand-dark hover:underline"
+                      className="mt-1 inline-flex items-center gap-1 text-[12.5px] font-semibold text-sand hover:underline"
                     >
                       Open Directions in Maps <ExternalLink className="h-3.5 w-3.5" />
                     </a>
@@ -83,32 +85,38 @@ export function ContactInquiryForm({ settings }: { settings: ResortSettings }) {
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <Phone className="h-5 w-5 text-sand-dark shrink-0" />
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cream text-teal-booking">
+                  <Phone className="h-4 w-4" />
+                </div>
                 <span>{settings.phone}</span>
               </div>
               <div className="flex items-center gap-3">
-                <Mail className="h-5 w-5 text-sand-dark shrink-0" />
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cream text-teal-booking">
+                  <Mail className="h-4 w-4" />
+                </div>
                 <span>{settings.email}</span>
               </div>
               <div className="flex items-center gap-3">
-                <Clock className="h-5 w-5 text-sand-dark shrink-0" />
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cream text-teal-booking">
+                  <Clock className="h-4 w-4" />
+                </div>
                 <span>{settings.operating_hours_label}</span>
               </div>
             </div>
           </div>
 
           {/* Right: Inquiry Form */}
-          <div className="lg:col-span-7 border border-stone-line bg-canvas/45 p-7 sm:p-10">
-            <h3 className="font-display text-[22px] font-semibold uppercase tracking-[0.14em] text-teal-deep">
+          <div className="rounded-2xl border border-stone-line bg-white p-7 sm:p-10 shadow-xs lg:col-span-7">
+            <h3 className="font-display text-[24px] font-semibold text-teal-deep">
               Send an Inquiry
             </h3>
-            <p className="mt-1 text-[13px] text-teal-deep/65">
+            <p className="mt-1 text-[13.5px] text-teal-deep/65">
               Please note: submitting an inquiry does not reserve a cottage or confirm admission.
             </p>
 
             {done ? (
-              <div className="mt-6 border border-[#B8DDD5] bg-[#E6F3F0] p-6 text-[#14594C]">
-                <div className="flex items-center gap-2 font-display text-lg font-semibold uppercase tracking-[0.1em]">
+              <div className="mt-6 rounded-xl border border-[#B8DDD5] bg-[#E6F3F0] p-6 text-[#14594C]">
+                <div className="flex items-center gap-2 font-display text-lg font-semibold">
                   <CheckCircle2 className="h-5 w-5" />
                   Inquiry Received
                 </div>
@@ -119,7 +127,7 @@ export function ContactInquiryForm({ settings }: { settings: ResortSettings }) {
                 <button
                   type="button"
                   onClick={() => setDone(false)}
-                  className="btn-outline-sand mt-4 !py-2 !px-5 !text-[12px]"
+                  className="btn-outline-sand mt-4 !py-2 !px-5 !text-[12.5px]"
                 >
                   Send Another Inquiry
                 </button>
@@ -139,7 +147,7 @@ export function ContactInquiryForm({ settings }: { settings: ResortSettings }) {
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="block text-[11px] uppercase tracking-[0.14em] text-teal-deep/70 mb-1">
+                    <label className="block text-[12px] font-semibold text-teal-deep/75 mb-1">
                       Full Name *
                     </label>
                     <input
@@ -151,7 +159,7 @@ export function ContactInquiryForm({ settings }: { settings: ResortSettings }) {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] uppercase tracking-[0.14em] text-teal-deep/70 mb-1">
+                    <label className="block text-[12px] font-semibold text-teal-deep/75 mb-1">
                       Email Address *
                     </label>
                     <input
@@ -167,7 +175,7 @@ export function ContactInquiryForm({ settings }: { settings: ResortSettings }) {
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="block text-[11px] uppercase tracking-[0.14em] text-teal-deep/70 mb-1">
+                    <label className="block text-[12px] font-semibold text-teal-deep/75 mb-1">
                       Mobile Number
                     </label>
                     <input
@@ -178,7 +186,7 @@ export function ContactInquiryForm({ settings }: { settings: ResortSettings }) {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] uppercase tracking-[0.14em] text-teal-deep/70 mb-1">
+                    <label className="block text-[12px] font-semibold text-teal-deep/75 mb-1">
                       Preferred Contact Method
                     </label>
                     <select
@@ -194,7 +202,7 @@ export function ContactInquiryForm({ settings }: { settings: ResortSettings }) {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] uppercase tracking-[0.14em] text-teal-deep/70 mb-1">
+                  <label className="block text-[12px] font-semibold text-teal-deep/75 mb-1">
                     Subject *
                   </label>
                   <input
@@ -207,7 +215,7 @@ export function ContactInquiryForm({ settings }: { settings: ResortSettings }) {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] uppercase tracking-[0.14em] text-teal-deep/70 mb-1">
+                  <label className="block text-[12px] font-semibold text-teal-deep/75 mb-1">
                     Message *
                   </label>
                   <textarea

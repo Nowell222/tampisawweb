@@ -40,7 +40,7 @@ const STATUS_MAP: Record<string, BadgeConfig> = {
   },
   occupied: {
     label: 'Occupied',
-    classes: 'bg-[#0A2E33] text-white border-[#0A2E33]',
+    classes: 'bg-[#16302B] text-white border-[#16302B]',
     icon: <LogIn className="h-3.5 w-3.5 shrink-0" />,
   },
   cleaning: {
@@ -55,7 +55,7 @@ const STATUS_MAP: Record<string, BadgeConfig> = {
   },
   inactive: {
     label: 'Inactive',
-    classes: 'bg-[#ECEAE5] text-[#5C5A54] border-[#D3CFC7]',
+    classes: 'bg-[#EAF1EE] text-[#4E635E] border-[#D7E0DC]',
     icon: <Ban className="h-3.5 w-3.5 shrink-0" />,
   },
 
@@ -72,7 +72,7 @@ const STATUS_MAP: Record<string, BadgeConfig> = {
   },
   called: {
     label: 'Called to Desk',
-    classes: 'bg-[#0A2E33] text-white border-[#0A2E33]',
+    classes: 'bg-[#16302B] text-white border-[#16302B]',
     icon: <AlertTriangle className="h-3.5 w-3.5 shrink-0" />,
   },
   verifying: {
@@ -112,17 +112,17 @@ const STATUS_MAP: Record<string, BadgeConfig> = {
   },
   admitted: {
     label: 'Admitted',
-    classes: 'bg-[#0A2E33] text-white border-[#0A2E33]',
+    classes: 'bg-[#16302B] text-white border-[#16302B]',
     icon: <LogIn className="h-3.5 w-3.5 shrink-0" />,
   },
   checked_in: {
     label: 'Checked In',
-    classes: 'bg-[#0A2E33] text-white border-[#0A2E33]',
+    classes: 'bg-[#16302B] text-white border-[#16302B]',
     icon: <LogIn className="h-3.5 w-3.5 shrink-0" />,
   },
   checked_out: {
     label: 'Checked Out',
-    classes: 'bg-[#ECEAE5] text-[#414746] border-[#D3CFC7]',
+    classes: 'bg-[#EAF1EE] text-[#3E524E] border-[#D7E0DC]',
     icon: <LogOut className="h-3.5 w-3.5 shrink-0" />,
   },
   completed: {
@@ -147,7 +147,7 @@ const STATUS_MAP: Record<string, BadgeConfig> = {
   },
   expired: {
     label: 'Expired',
-    classes: 'bg-[#ECEAE5] text-[#5C5A54] border-[#D3CFC7]',
+    classes: 'bg-[#EAF1EE] text-[#4E635E] border-[#D7E0DC]',
     icon: <Clock className="h-3.5 w-3.5 shrink-0" />,
   },
   no_show: {
@@ -189,12 +189,12 @@ const STATUS_MAP: Record<string, BadgeConfig> = {
   },
   refunded: {
     label: 'Refunded',
-    classes: 'bg-[#ECEAE5] text-[#414746] border-[#D3CFC7]',
+    classes: 'bg-[#EAF1EE] text-[#3E524E] border-[#D7E0DC]',
     icon: <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />,
   },
   voided: {
     label: 'Voided',
-    classes: 'bg-[#ECEAE5] text-[#5C5A54] border-[#D3CFC7]',
+    classes: 'bg-[#EAF1EE] text-[#4E635E] border-[#D7E0DC]',
     icon: <Ban className="h-3.5 w-3.5 shrink-0" />,
   },
   open: {
@@ -218,13 +218,13 @@ export function StatusBadge({ status, className = '' }: { status: string; classN
   const key = status.toLowerCase();
   const cfg = STATUS_MAP[key] ?? {
     label: status.replaceAll('_', ' '),
-    classes: 'bg-[#ECEAE5] text-[#0A2E33] border-[#D3CFC7]',
+    classes: 'bg-[#EAF1EE] text-[#16302B] border-[#D7E0DC]',
     icon: <Clock className="h-3.5 w-3.5 shrink-0" />,
   };
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 border px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.1em] ${cfg.classes} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold tracking-[0.04em] ${cfg.classes} ${className}`}
     >
       {cfg.icon}
       <span>{cfg.label}</span>

@@ -68,49 +68,51 @@ export function RatesAndPoliciesTabs({
   }
 
   return (
-    <section id="rates-policies" className="bg-teal-deep py-20 text-white">
+    <section id="rates-policies" className="border-y border-stone-line bg-white py-20">
       <div className="mx-auto max-w-[1320px] px-6 lg:px-12">
-        <div className="text-center">
-          <p className="font-display text-[12px] font-semibold uppercase tracking-[0.26em] text-sand">
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-teal-booking">
             Live Resort Configuration · {settings.currency}
           </p>
-          <h2 className="mt-3 font-display text-[36px] sm:text-[42px] font-semibold uppercase tracking-[0.14em]">
+          <h2 className="mt-2 font-display text-[32px] sm:text-[40px] font-semibold leading-tight text-teal-deep">
             Rates, Sessions &amp; Policies
           </h2>
-          <p className="mx-auto mt-3 max-w-2xl text-[14.5px] text-white/75">
+          <p className="mt-3 text-[14.5px] text-teal-deep/75">
             All published rates come directly from our active pricing engine. Final walk-in charges
             are verified by reception staff based on actual check-in time and confirmed headcount.
           </p>
         </div>
 
-        {/* Banyan Dark-Surface Centered Tab Switcher */}
-        <div className="mt-10 flex flex-wrap justify-center gap-2 border-b border-white/20">
-          {(
-            [
-              { id: 'entrance', label: 'Entrance Rates' },
-              { id: 'cottages', label: 'Cottage Rates' },
-              { id: 'policies', label: 'Safety & Policies' },
-              { id: 'payments', label: 'Payment Methods' },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id)}
-              className={`px-6 py-3.5 font-display text-[13.5px] font-semibold uppercase tracking-[0.18em] border-b-2 transition cursor-pointer ${
-                tab === item.id
-                  ? 'border-sand text-sand'
-                  : 'border-transparent text-white/70 hover:text-white'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
+        {/* Light Segmented Pill Switcher */}
+        <div className="mt-9 flex justify-center">
+          <div className="inline-flex flex-wrap justify-center gap-1.5 rounded-full border border-stone-line bg-canvas p-1.5">
+            {(
+              [
+                { id: 'entrance', label: 'Entrance Rates' },
+                { id: 'cottages', label: 'Cottage Rates' },
+                { id: 'policies', label: 'Safety & Policies' },
+                { id: 'payments', label: 'Payment Methods' },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                className={`rounded-full px-5 py-2 text-[13.5px] font-semibold transition cursor-pointer ${
+                  tab === item.id
+                    ? 'bg-teal-deep text-white shadow-xs'
+                    : 'text-teal-deep/70 hover:text-teal-deep'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* Season Selector for Rate Tabs */}
+        {/* Season Selector Pills for Rate Tabs */}
         {(tab === 'entrance' || tab === 'cottages') && (
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+          <div className="mt-7 flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap gap-2">
               {(
                 [
@@ -123,49 +125,51 @@ export function RatesAndPoliciesTabs({
                   key={s.id}
                   type="button"
                   onClick={() => setSeason(s.id)}
-                  className={`border px-4 py-2 font-display text-[12px] font-semibold uppercase tracking-[0.14em] transition cursor-pointer ${
+                  className={`rounded-full border px-4 py-1.5 text-[12.5px] font-semibold transition cursor-pointer ${
                     season === s.id
-                      ? 'border-sand bg-sand text-white'
-                      : 'border-white/30 text-white/80 hover:border-white'
+                      ? 'border-sand bg-sand text-white shadow-xs'
+                      : 'border-stone-line bg-canvas/60 text-teal-deep/80 hover:border-teal-booking'
                   }`}
                 >
                   {s.label}
                 </button>
               ))}
             </div>
-            <p className="text-[12.5px] text-white/70">
-              Deposit for Advance Reservations: <strong className="text-sand">{settings.deposit_percent}%</strong> · Temporary Hold: <strong className="text-sand">{settings.hold_expiry_minutes} mins</strong>
+            <p className="text-[13px] text-teal-deep/70">
+              Advance Reservation Deposit:{' '}
+              <strong className="text-teal-booking">{settings.deposit_percent}%</strong> · Temporary Hold:{' '}
+              <strong className="text-teal-booking">{settings.hold_expiry_minutes} mins</strong>
             </p>
           </div>
         )}
 
         {/* TAB 1: ENTRANCE RATES */}
         {tab === 'entrance' && (
-          <div className="mt-6 overflow-x-auto border border-white/20 bg-white/5">
+          <div className="mt-6 overflow-x-auto rounded-2xl border border-stone-line bg-white shadow-xs">
             <table className="w-full min-w-[680px] text-left border-collapse">
               <thead>
-                <tr className="border-b border-white/20 bg-black/20">
-                  <th className="p-4 font-display text-[12px] uppercase tracking-[0.16em] text-sand">
+                <tr className="bg-teal-deep text-white">
+                  <th className="p-4 text-[12px] font-semibold uppercase tracking-[0.08em]">
                     Guest Category
                   </th>
                   {sessions.map((s) => (
                     <th key={s.id} className="p-4">
-                      <span className="block font-display text-[12px] uppercase tracking-[0.16em] text-sand">
+                      <span className="block text-[12px] font-semibold uppercase tracking-[0.08em]">
                         {s.name}
                       </span>
-                      <span className="block text-[11px] font-normal text-white/65 mt-0.5">
+                      <span className="block text-[11px] font-normal text-white/70 mt-0.5">
                         {formatTime12h(s.start_time)} – {formatTime12h(s.end_time)} ({s.duration_hours}h)
                       </span>
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/15 text-[14px]">
+              <tbody className="divide-y divide-stone-line/80 text-[14px]">
                 {categories.map((cat) => (
-                  <tr key={cat.id} className="hover:bg-white/5">
+                  <tr key={cat.id} className="hover:bg-cream/50 transition-colors">
                     <td className="p-4">
-                      <span className="block font-medium text-white">{cat.name}</span>
-                      <span className="block text-[12px] text-white/65">
+                      <span className="block font-semibold text-teal-deep">{cat.name}</span>
+                      <span className="block text-[12px] text-teal-deep/65">
                         {cat.age_rule}
                         {cat.requires_proof ? ' · Original ID verified at desk' : ''}
                       </span>
@@ -173,8 +177,14 @@ export function RatesAndPoliciesTabs({
                     {sessions.map((s) => {
                       const amt = getAdmissionAmount(cat.id, s.id);
                       return (
-                        <td key={s.id} className="p-4 font-medium text-white">
-                          {amt === 0 ? 'Complimentary' : formatPHP(amt)}
+                        <td key={s.id} className="p-4 font-semibold text-teal-deep">
+                          {amt === 0 ? (
+                            <span className="inline-flex rounded-full bg-cream px-2.5 py-0.5 text-[12px] text-teal-booking">
+                              Complimentary
+                            </span>
+                          ) : (
+                            formatPHP(amt)
+                          )}
                         </td>
                       );
                     })}
@@ -187,38 +197,38 @@ export function RatesAndPoliciesTabs({
 
         {/* TAB 2: COTTAGE RATES */}
         {tab === 'cottages' && (
-          <div className="mt-6 overflow-x-auto border border-white/20 bg-white/5">
+          <div className="mt-6 overflow-x-auto rounded-2xl border border-stone-line bg-white shadow-xs">
             <table className="w-full min-w-[680px] text-left border-collapse">
               <thead>
-                <tr className="border-b border-white/20 bg-black/20">
-                  <th className="p-4 font-display text-[12px] uppercase tracking-[0.16em] text-sand">
+                <tr className="bg-teal-deep text-white">
+                  <th className="p-4 text-[12px] font-semibold uppercase tracking-[0.08em]">
                     Cottage Collection
                   </th>
                   {sessions.map((s) => (
                     <th key={s.id} className="p-4">
-                      <span className="block font-display text-[12px] uppercase tracking-[0.16em] text-sand">
+                      <span className="block text-[12px] font-semibold uppercase tracking-[0.08em]">
                         {s.name}
                       </span>
-                      <span className="block text-[11px] font-normal text-white/65 mt-0.5">
+                      <span className="block text-[11px] font-normal text-white/70 mt-0.5">
                         {formatTime12h(s.start_time)} – {formatTime12h(s.end_time)}
                       </span>
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/15 text-[14px]">
+              <tbody className="divide-y divide-stone-line/80 text-[14px]">
                 {uniqueCottageCategories.map((catName) => {
                   const sample = cottages.find((c) => c.category === catName);
                   return (
-                    <tr key={catName} className="hover:bg-white/5">
+                    <tr key={catName} className="hover:bg-cream/50 transition-colors">
                       <td className="p-4">
-                        <span className="block font-medium text-white">{catName}</span>
-                        <span className="block text-[12px] text-white/65">
+                        <span className="block font-semibold text-teal-deep">{catName}</span>
+                        <span className="block text-[12px] text-teal-deep/65">
                           Up to {sample?.max_capacity ?? 6} guests · {sample?.zone}
                         </span>
                       </td>
                       {sessions.map((s) => (
-                        <td key={s.id} className="p-4 font-medium text-white">
+                        <td key={s.id} className="p-4 font-semibold text-teal-deep">
                           {getCategoryCottageRange(catName, s.id)}
                         </td>
                       ))}
@@ -227,8 +237,8 @@ export function RatesAndPoliciesTabs({
                 })}
               </tbody>
             </table>
-            <div className="border-t border-white/15 px-4 py-3 text-[12.5px] text-white/70 flex items-center gap-2">
-              <Info className="h-4 w-4 text-sand shrink-0" />
+            <div className="flex items-center gap-2 border-t border-stone-line bg-cream/60 px-4 py-3 text-[12.5px] text-teal-deep/75">
+              <Info className="h-4 w-4 text-teal-booking shrink-0" />
               Cottage rental covers the pavilion/cabana space only; entrance admission is calculated transparently per guest category.
             </div>
           </div>
@@ -237,16 +247,18 @@ export function RatesAndPoliciesTabs({
         {/* TAB 3: SAFETY & POLICIES */}
         {tab === 'policies' && (
           <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-            <div className="border border-white/20 bg-white/5 p-6">
-              <h3 className="flex items-center gap-2 font-display text-[17px] font-semibold uppercase tracking-[0.14em] text-sand">
-                <ShieldAlert className="h-4 w-4" />
+            <div className="rounded-2xl border border-stone-line bg-canvas/55 p-6">
+              <h3 className="flex items-center gap-2 font-display text-[20px] font-semibold text-teal-deep">
+                <ShieldAlert className="h-5 w-5 text-sand" />
                 Natural-Water Pool Safety Rules
               </h3>
-              <ul className="mt-4 space-y-2.5 text-[14px] text-white/85">
+              <ul className="mt-4 space-y-3 text-[14px] text-teal-deep/85">
                 {settings.safety_rules.map((rule, idx) => (
-                  <li key={idx} className="flex gap-2.5">
-                    <span className="text-sand font-display font-semibold">0{idx + 1}.</span>
-                    <span>{rule}</span>
+                  <li key={idx} className="flex gap-3">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-deep text-[11px] font-semibold text-white">
+                      {idx + 1}
+                    </span>
+                    <span className="pt-0.5">{rule}</span>
                   </li>
                 ))}
               </ul>
@@ -260,11 +272,9 @@ export function RatesAndPoliciesTabs({
                 { title: 'Outside Food & Beverages', body: settings.policy_outside_food },
                 { title: 'Senior Citizen & PWD Discounts', body: settings.policy_discounts },
               ].map((p) => (
-                <div key={p.title} className="border border-white/20 bg-white/5 p-5">
-                  <h4 className="font-display text-[14px] font-semibold uppercase tracking-[0.16em] text-sand">
-                    {p.title}
-                  </h4>
-                  <p className="mt-1.5 text-[13.5px] leading-relaxed text-white/85">{p.body}</p>
+                <div key={p.title} className="rounded-2xl border border-stone-line bg-canvas/55 p-5">
+                  <h4 className="text-[14px] font-semibold text-teal-booking">{p.title}</h4>
+                  <p className="mt-1.5 text-[13.5px] leading-relaxed text-teal-deep/80">{p.body}</p>
                 </div>
               ))}
             </div>
@@ -277,30 +287,34 @@ export function RatesAndPoliciesTabs({
             {settings.enabled_payment_methods.map((method) => {
               const info = settings.payment_instructions?.[method] ?? {};
               return (
-                <div key={method} className="border border-white/20 bg-white/5 p-6">
+                <div key={method} className="rounded-2xl border border-stone-line bg-canvas/55 p-6">
                   <div className="flex items-center gap-2.5">
-                    <CreditCard className="h-4 w-4 text-sand" />
-                    <h3 className="font-display text-[16px] font-semibold uppercase tracking-[0.16em] text-sand">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-teal-booking shadow-2xs">
+                      <CreditCard className="h-4 w-4" />
+                    </div>
+                    <h3 className="font-display text-[20px] font-semibold capitalize text-teal-deep">
                       {method.replaceAll('_', ' ')}
                     </h3>
                   </div>
                   {info.bank_name && (
-                    <p className="mt-3 text-[13.5px] text-white">
+                    <p className="mt-3 text-[14px] text-teal-deep">
                       <strong>Bank:</strong> {info.bank_name}
                     </p>
                   )}
                   {info.account_name && (
-                    <p className="mt-1 text-[13.5px] text-white">
+                    <p className="mt-1 text-[14px] text-teal-deep">
                       <strong>Account Name:</strong> {info.account_name}
                     </p>
                   )}
                   {info.account_number && (
-                    <p className="mt-1 text-[13.5px] text-white">
+                    <p className="mt-1 text-[14px] text-teal-deep">
                       <strong>Account / Mobile No.:</strong> {info.account_number}
                     </p>
                   )}
                   {info.note && (
-                    <p className="mt-2.5 text-[13px] leading-relaxed text-white/75">{info.note}</p>
+                    <p className="mt-2.5 text-[13.5px] leading-relaxed text-teal-deep/75">
+                      {info.note}
+                    </p>
                   )}
                 </div>
               );

@@ -53,48 +53,54 @@ export function HeroBookingBar({ sessions, categories, cottages }: HeroBookingBa
   }
 
   return (
-    <section aria-label="Quick Reservation and Walk-In Bar" className="relative z-30 bg-white border-b border-stone-line">
-      {/* Subtle 2-mode switch bar */}
-      <div className="mx-auto max-w-[1440px] border-b border-stone-line/60 px-6 lg:px-10">
-        <div className="flex items-center gap-6">
-          <button
-            type="button"
-            onClick={() => setMode('reserve')}
-            className={`py-3 font-display text-[13px] font-semibold uppercase tracking-[0.16em] border-b-2 transition cursor-pointer ${
-              mode === 'reserve'
-                ? 'border-sand text-teal-deep'
-                : 'border-transparent text-teal-deep/55 hover:text-teal-deep'
-            }`}
-          >
-            Advance Cottage Reservation
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('walkin')}
-            className={`py-3 font-display text-[13px] font-semibold uppercase tracking-[0.16em] border-b-2 transition cursor-pointer ${
-              mode === 'walkin'
-                ? 'border-sand text-teal-deep'
-                : 'border-transparent text-teal-deep/55 hover:text-teal-deep'
-            }`}
-          >
-            Walk-In Pre-Registration (Queue)
-          </button>
-        </div>
-      </div>
+    <section
+      aria-label="Quick Reservation and Walk-In Bar"
+      className="relative z-30 mx-auto -mt-16 max-w-6xl px-4 sm:px-6"
+    >
+      <div className="rounded-2xl border border-stone-line bg-white p-5 sm:p-6 shadow-xl">
+        {/* Segmented Pill Mode Switcher */}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex rounded-full border border-stone-line bg-canvas p-1">
+            <button
+              type="button"
+              onClick={() => setMode('reserve')}
+              className={`rounded-full px-4 py-1.5 text-[13px] font-semibold transition cursor-pointer ${
+                mode === 'reserve'
+                  ? 'bg-teal-deep text-white shadow-xs'
+                  : 'text-teal-deep/70 hover:text-teal-deep'
+              }`}
+            >
+              Advance Reservation
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('walkin')}
+              className={`rounded-full px-4 py-1.5 text-[13px] font-semibold transition cursor-pointer ${
+                mode === 'walkin'
+                  ? 'bg-teal-deep text-white shadow-xs'
+                  : 'text-teal-deep/70 hover:text-teal-deep'
+              }`}
+            >
+              Walk-In Queue
+            </button>
+          </div>
 
-      {/* Banyan Tree Flush Horizontal Booking Bar */}
-      <form
-        onSubmit={handleSubmit}
-        className="mx-auto flex max-w-[1440px] flex-col lg:flex-row lg:items-stretch"
-      >
-        <div className="grid flex-1 grid-cols-1 gap-5 px-6 py-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-7 lg:px-10 lg:py-4">
+          <p className="text-[12.5px] text-teal-deep/65">
+            {mode === 'reserve'
+              ? 'Lock a cottage slot online with live availability.'
+              : 'Skip the paper queue — get a QR reference before arriving.'}
+          </p>
+        </div>
+
+        {/* 4-Column Boxed Input Grid + Submit Pill */}
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-12 items-end">
           {/* 1. Visit Date */}
-          <div className="flex flex-col justify-center">
+          <div className="lg:col-span-2">
             <label
               htmlFor="bar-date"
-              className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-teal-deep/60"
+              className="mb-1.5 flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75"
             >
-              <Calendar className="h-3.5 w-3.5 text-sand-dark" />
+              <Calendar className="h-3.5 w-3.5 text-teal-booking" />
               Visit Date
             </label>
             <input
@@ -103,25 +109,25 @@ export function HeroBookingBar({ sessions, categories, cottages }: HeroBookingBa
               min={getTodayManilaISO()}
               value={visitDate}
               onChange={(e) => setVisitDate(e.target.value)}
-              className="input-underline mt-1"
+              className="input-editorial"
               required
             />
           </div>
 
-          {/* 2. Session */}
-          <div className="flex flex-col justify-center">
+          {/* 2. Time Session */}
+          <div className="lg:col-span-3">
             <label
               htmlFor="bar-session"
-              className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-teal-deep/60"
+              className="mb-1.5 flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75"
             >
-              <Clock className="h-3.5 w-3.5 text-sand-dark" />
+              <Clock className="h-3.5 w-3.5 text-teal-booking" />
               Time Session
             </label>
             <select
               id="bar-session"
               value={sessionId}
               onChange={(e) => setSessionId(Number(e.target.value))}
-              className="input-underline mt-1 bg-transparent cursor-pointer"
+              className="input-editorial cursor-pointer"
             >
               {sessions.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -132,37 +138,36 @@ export function HeroBookingBar({ sessions, categories, cottages }: HeroBookingBa
           </div>
 
           {/* 3. Guests Breakdown Popover */}
-          <div className="relative flex flex-col justify-center">
-            <span className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-teal-deep/60">
-              <Users className="h-3.5 w-3.5 text-sand-dark" />
+          <div className="relative lg:col-span-3">
+            <span className="mb-1.5 flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75">
+              <Users className="h-3.5 w-3.5 text-teal-booking" />
               Guests
             </span>
             <button
               type="button"
               onClick={() => setGuestPopoverOpen((v) => !v)}
-              className="input-underline mt-1 flex items-center justify-between text-left cursor-pointer"
+              className="input-editorial flex items-center justify-between gap-2 text-left cursor-pointer"
             >
-              <span>
-                {totalGuests} {totalGuests === 1 ? 'Guest' : 'Guests'} (
+              <span className="truncate">
+                {totalGuests} {totalGuests === 1 ? 'Guest' : 'Guests'} ·{' '}
                 {categories
                   .filter((c) => (counts[c.code] ?? 0) > 0)
                   .map((c) => `${counts[c.code]} ${c.name.split(' ')[0]}`)
                   .join(', ')}
-                )
               </span>
-              <ChevronDown className="h-4 w-4 text-teal-deep/60 shrink-0" />
+              <ChevronDown className="h-4 w-4 text-teal-deep/55 shrink-0" />
             </button>
 
             {guestPopoverOpen && (
-              <div className="absolute left-0 top-full z-40 mt-2 w-80 border border-stone-line bg-white p-5">
-                <div className="mb-3 flex items-center justify-between border-b border-stone-line pb-2">
-                  <span className="font-display text-sm font-semibold uppercase tracking-[0.14em]">
+              <div className="absolute left-0 top-full z-40 mt-2 w-80 rounded-2xl border border-stone-line bg-white p-5 shadow-xl">
+                <div className="mb-3 flex items-center justify-between border-b border-stone-line pb-2.5">
+                  <span className="text-[13px] font-semibold text-teal-deep">
                     Guest Breakdown
                   </span>
                   <button
                     type="button"
                     onClick={() => setGuestPopoverOpen(false)}
-                    className="text-xs uppercase tracking-[0.12em] text-sand-dark hover:text-teal-deep cursor-pointer"
+                    className="rounded-full bg-cream px-3 py-1 text-[12px] font-semibold text-teal-booking hover:bg-stone-line/50 cursor-pointer"
                   >
                     Done
                   </button>
@@ -178,18 +183,18 @@ export function HeroBookingBar({ sessions, categories, cottages }: HeroBookingBa
                         <button
                           type="button"
                           onClick={() => adjustCount(cat.code, -1)}
-                          className="flex h-7 w-7 items-center justify-center border border-stone-line text-teal-deep hover:border-teal-deep cursor-pointer"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-stone-line text-teal-deep hover:border-teal-booking hover:bg-cream cursor-pointer"
                           aria-label={`Decrease ${cat.name}`}
                         >
                           <Minus className="h-3.5 w-3.5" />
                         </button>
-                        <span className="w-5 text-center text-sm font-medium">
+                        <span className="w-5 text-center text-sm font-semibold">
                           {counts[cat.code] ?? 0}
                         </span>
                         <button
                           type="button"
                           onClick={() => adjustCount(cat.code, 1)}
-                          className="flex h-7 w-7 items-center justify-center border border-stone-line text-teal-deep hover:border-teal-deep cursor-pointer"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-stone-line text-teal-deep hover:border-teal-booking hover:bg-cream cursor-pointer"
                           aria-label={`Increase ${cat.name}`}
                         >
                           <Plus className="h-3.5 w-3.5" />
@@ -203,21 +208,21 @@ export function HeroBookingBar({ sessions, categories, cottages }: HeroBookingBa
           </div>
 
           {/* 4. Cottage Preference */}
-          <div className="flex flex-col justify-center">
+          <div className="lg:col-span-2">
             <label
               htmlFor="bar-cottage"
-              className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-teal-deep/60"
+              className="mb-1.5 flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75"
             >
-              <Home className="h-3.5 w-3.5 text-sand-dark" />
-              {mode === 'reserve' ? 'Cottage Preference' : 'Optional Cottage'}
+              <Home className="h-3.5 w-3.5 text-teal-booking" />
+              {mode === 'reserve' ? 'Cottage' : 'Preferred'}
             </label>
             <select
               id="bar-cottage"
               value={cottageId}
               onChange={(e) => setCottageId(e.target.value)}
-              className="input-underline mt-1 bg-transparent cursor-pointer"
+              className="input-editorial cursor-pointer"
             >
-              <option value="">Any Available Cottage</option>
+              <option value="">Any Available</option>
               {cottages.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name} (Up to {c.max_capacity})
@@ -225,16 +230,15 @@ export function HeroBookingBar({ sessions, categories, cottages }: HeroBookingBa
               ))}
             </select>
           </div>
-        </div>
 
-        {/* Flush Full-Height #B89F7D CTA Button */}
-        <button
-          type="submit"
-          className="bg-sand px-9 py-5 lg:py-0 lg:min-w-[230px] font-display text-[14px] font-semibold uppercase tracking-[0.16em] text-white transition hover:bg-sand-dark cursor-pointer"
-        >
-          {mode === 'reserve' ? 'Check Availability' : 'Get Queue Reference'}
-        </button>
-      </form>
+          {/* 5. Terracotta Submit Pill */}
+          <div className="sm:col-span-2 lg:col-span-2">
+            <button type="submit" className="btn-sand w-full !py-[0.72rem] !px-4 !text-[13px]">
+              {mode === 'reserve' ? 'Check Availability' : 'Get Queue Pass'}
+            </button>
+          </div>
+        </form>
+      </div>
     </section>
   );
 }

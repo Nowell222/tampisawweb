@@ -96,19 +96,19 @@ export function AuthForm({ nextPath = '/portal' }: { nextPath?: string }) {
   }
 
   return (
-    <div className="border border-stone-line bg-white p-8 sm:p-10">
+    <div className="rounded-2xl border border-stone-line bg-white p-8 sm:p-10 shadow-xs">
       {/* Mode Switch Tabs */}
-      <div className="mb-6 flex border-b border-stone-line">
+      <div className="mb-6 flex rounded-full border border-stone-line bg-canvas p-1">
         <button
           type="button"
           onClick={() => {
             setMode('signin');
             setError(null);
           }}
-          className={`flex-1 pb-3 font-display text-[14px] font-semibold uppercase tracking-[0.16em] border-b-2 cursor-pointer ${
+          className={`flex-1 rounded-full py-2 text-[13.5px] font-semibold transition cursor-pointer ${
             mode === 'signin'
-              ? 'border-sand text-teal-deep'
-              : 'border-transparent text-teal-deep/55'
+              ? 'bg-teal-deep text-white shadow-xs'
+              : 'text-teal-deep/65 hover:text-teal-deep'
           }`}
         >
           Sign In
@@ -119,10 +119,10 @@ export function AuthForm({ nextPath = '/portal' }: { nextPath?: string }) {
             setMode('register');
             setError(null);
           }}
-          className={`flex-1 pb-3 font-display text-[14px] font-semibold uppercase tracking-[0.16em] border-b-2 cursor-pointer ${
+          className={`flex-1 rounded-full py-2 text-[13.5px] font-semibold transition cursor-pointer ${
             mode === 'register'
-              ? 'border-sand text-teal-deep'
-              : 'border-transparent text-teal-deep/55'
+              ? 'bg-teal-deep text-white shadow-xs'
+              : 'text-teal-deep/65 hover:text-teal-deep'
           }`}
         >
           Create Account
@@ -130,14 +130,14 @@ export function AuthForm({ nextPath = '/portal' }: { nextPath?: string }) {
       </div>
 
       {message && (
-        <div className="mb-5 flex items-start gap-2.5 border border-[#B8DDD5] bg-[#E6F3F0] p-4 text-[13.5px] text-[#14594C]">
+        <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-[#B8DDD5] bg-[#E6F3F0] p-4 text-[13.5px] text-[#14594C]">
           <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
           <span>{message}</span>
         </div>
       )}
 
       {error && (
-        <div className="mb-5 border border-[#E8BEBE] bg-[#FBEAEA] p-4 text-[13.5px] text-[#8B2C2C]">
+        <div className="mb-5 rounded-xl border border-[#E8BEBE] bg-[#FBEAEA] p-4 text-[13.5px] text-[#8B2C2C]">
           {error}
         </div>
       )}
@@ -146,8 +146,8 @@ export function AuthForm({ nextPath = '/portal' }: { nextPath?: string }) {
         {mode === 'register' && (
           <>
             <div>
-              <label className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-teal-deep/70 mb-1">
-                <User className="h-3.5 w-3.5 text-sand-dark" />
+              <label className="flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75 mb-1">
+                <User className="h-3.5 w-3.5 text-teal-booking" />
                 Full Name *
               </label>
               <input
@@ -160,8 +160,8 @@ export function AuthForm({ nextPath = '/portal' }: { nextPath?: string }) {
             </div>
 
             <div>
-              <label className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-teal-deep/70 mb-1">
-                <Phone className="h-3.5 w-3.5 text-sand-dark" />
+              <label className="flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75 mb-1">
+                <Phone className="h-3.5 w-3.5 text-teal-booking" />
                 Mobile Number *
               </label>
               <input
@@ -176,8 +176,8 @@ export function AuthForm({ nextPath = '/portal' }: { nextPath?: string }) {
         )}
 
         <div>
-          <label className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-teal-deep/70 mb-1">
-            <Mail className="h-3.5 w-3.5 text-sand-dark" />
+          <label className="flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75 mb-1">
+            <Mail className="h-3.5 w-3.5 text-teal-booking" />
             Email Address *
           </label>
           <input
@@ -192,8 +192,8 @@ export function AuthForm({ nextPath = '/portal' }: { nextPath?: string }) {
 
         {mode !== 'reset' && (
           <div>
-            <label className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-teal-deep/70 mb-1">
-              <Lock className="h-3.5 w-3.5 text-sand-dark" />
+            <label className="flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75 mb-1">
+              <Lock className="h-3.5 w-3.5 text-teal-booking" />
               Password *
             </label>
             <input
@@ -211,8 +211,8 @@ export function AuthForm({ nextPath = '/portal' }: { nextPath?: string }) {
         {mode === 'register' && (
           <>
             <div>
-              <label className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-teal-deep/70 mb-1">
-                <Lock className="h-3.5 w-3.5 text-sand-dark" />
+              <label className="flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75 mb-1">
+                <Lock className="h-3.5 w-3.5 text-teal-booking" />
                 Confirm Password *
               </label>
               <input

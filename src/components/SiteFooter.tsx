@@ -5,156 +5,164 @@ import type { ResortSettings } from '@/types/resort';
 
 export function SiteFooter({ settings }: { settings: ResortSettings }) {
   return (
-    <footer className="no-print bg-sand text-white">
-      <div className="mx-auto max-w-[1440px] px-6 lg:px-12">
-        {/* Top Band: Contact info + White-outlined CTAs (exact Banyan Tree Footer architecture) */}
-        <div className="flex flex-col gap-6 border-b border-white/30 py-10 md:flex-row md:items-center md:justify-between">
-          <div className="flex flex-wrap items-center gap-x-8 gap-y-2 text-[13.5px] text-white/95">
-            <span className="inline-flex items-center gap-2">
-              <Phone className="h-4 w-4" />
-              {settings.phone}
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <Mail className="h-4 w-4" />
-              {settings.email}
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <Clock className="h-4 w-4" />
-              {settings.operating_hours_label}
-            </span>
+    <footer className="no-print bg-teal-deep text-white">
+      <div className="mx-auto max-w-[1440px] px-6 py-14 lg:px-12">
+        {/* Top Callout Banner */}
+        <div className="flex flex-col gap-6 rounded-2xl border border-white/15 bg-white/[0.06] p-6 sm:p-8 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h2 className="font-display text-[26px] sm:text-[30px] font-semibold leading-tight text-white">
+              Plan Your Natural Spring Getaway
+            </h2>
+            <p className="mt-1.5 max-w-xl text-[14px] text-white/75">
+              Pre-register online for faster walk-in reception check-in, or reserve a springfront
+              cottage with live availability and transparent session rates.
+            </p>
           </div>
-
-          <div className="flex flex-wrap gap-3">
-            <Link href="/walk-in" className="btn-outline-white !py-2.5 !px-6 !text-[13px]">
+          <div className="flex flex-wrap gap-3 shrink-0">
+            <Link href="/walk-in" className="btn-outline-white !py-2.5 !px-5 !text-[13px]">
               Walk-In Pre-Register
             </Link>
-            <Link
-              href="/reserve"
-              className="inline-flex items-center justify-center bg-teal-deep px-6 py-2.5 font-display text-[13px] font-semibold uppercase tracking-[0.14em] text-white hover:bg-teal-booking transition"
-            >
+            <Link href="/reserve" className="btn-sand !py-2.5 !px-5 !text-[13px]">
               Reserve a Cottage
             </Link>
           </div>
         </div>
 
         {/* Middle 4-Column Directory */}
-        <div className="grid grid-cols-1 gap-10 border-b border-white/30 py-12 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-10 border-b border-white/15 py-12 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Col 1: Brand & Contact */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2.5">
+              <TampisawCrest className="h-9 w-9 shrink-0" color="#FFFFFF" />
+              <div className="leading-none">
+                <span className="block font-display text-[19px] font-semibold text-white">
+                  Tampisaw
+                </span>
+                <span className="block text-[10px] text-white/65 mt-0.5">
+                  Natural Spring Resort
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-2.5 text-[13.5px] text-white/80">
+              <p className="flex items-start gap-2.5">
+                <MapPin className="h-4 w-4 text-sand shrink-0 mt-0.5" />
+                <span>{settings.address}</span>
+              </p>
+              <p className="flex items-center gap-2.5">
+                <Phone className="h-4 w-4 text-sand shrink-0" />
+                <span>{settings.phone}</span>
+              </p>
+              <p className="flex items-center gap-2.5">
+                <Mail className="h-4 w-4 text-sand shrink-0" />
+                <span>{settings.email}</span>
+              </p>
+              <p className="flex items-center gap-2.5">
+                <Clock className="h-4 w-4 text-sand shrink-0" />
+                <span>{settings.operating_hours_label}</span>
+              </p>
+            </div>
+          </div>
+
+          {/* Col 2: Explore */}
           <div>
-            <h3 className="font-display text-[13px] font-semibold uppercase tracking-[0.2em] text-white/80 mb-4">
-              The Sanctuary
+            <h3 className="text-[12px] font-semibold uppercase tracking-[0.12em] text-white/55 mb-4">
+              Explore
             </h3>
-            <ul className="space-y-2.5 text-[14px] text-white/95">
+            <ul className="space-y-2.5 text-[14px] text-white/85">
               <li>
-                <Link href="/#natural-spring" className="hover:underline">
+                <Link href="/#natural-spring" className="hover:text-white hover:underline">
                   Natural Spring Waters
                 </Link>
               </li>
               <li>
-                <Link href="/#announcements" className="hover:underline">
-                  Operating &amp; Water Advisories
+                <Link href="/#announcements" className="hover:text-white hover:underline">
+                  Operating Advisories
                 </Link>
               </li>
               <li>
-                <Link href="/#rates-policies" className="hover:underline">
-                  Safety &amp; Pool Guidelines
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="font-display text-[13px] font-semibold uppercase tracking-[0.2em] text-white/80 mb-4">
-              Cottages &amp; Pavilions
-            </h3>
-            <ul className="space-y-2.5 text-[14px] text-white/95">
-              <li>
-                <Link href="/cottages?category=Springfront%20Pavilion" className="hover:underline">
-                  Springfront Pavilions
+                <Link href="/#rates-policies" className="hover:text-white hover:underline">
+                  Rates &amp; Safety Policies
                 </Link>
               </li>
               <li>
-                <Link href="/cottages?category=Poolside%20Cabana" className="hover:underline">
-                  Poolside Cabanas
-                </Link>
-              </li>
-              <li>
-                <Link href="/cottages?category=Family%20Bamboo%20Villa" className="hover:underline">
-                  Family Bamboo Villas
-                </Link>
-              </li>
-              <li>
-                <Link href="/cottages?category=Garden%20Gazebo" className="hover:underline">
-                  Garden Sanctuary Gazebos
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="font-display text-[13px] font-semibold uppercase tracking-[0.2em] text-white/80 mb-4">
-              Guest Services
-            </h3>
-            <ul className="space-y-2.5 text-[14px] text-white/95">
-              <li>
-                <Link href="/walk-in" className="hover:underline">
-                  Walk-In Queue Pre-Registration
-                </Link>
-              </li>
-              <li>
-                <Link href="/reserve" className="hover:underline">
-                  Advance Cottage Reservation
-                </Link>
-              </li>
-              <li>
-                <Link href="/portal" className="hover:underline">
-                  Guest Portal &amp; My Bookings
-                </Link>
-              </li>
-              <li>
-                <Link href="/#faqs" className="hover:underline">
+                <Link href="/#faqs" className="hover:text-white hover:underline">
                   Frequently Asked Questions
                 </Link>
               </li>
             </ul>
           </div>
 
+          {/* Col 3: Cottages */}
           <div>
-            <h3 className="font-display text-[13px] font-semibold uppercase tracking-[0.2em] text-white/80 mb-4">
-              Location &amp; Operations
+            <h3 className="text-[12px] font-semibold uppercase tracking-[0.12em] text-white/55 mb-4">
+              Cottages
             </h3>
-            <p className="text-[14px] text-white/95 flex items-start gap-2 mb-3">
-              <MapPin className="h-4 w-4 shrink-0 mt-1" />
-              <span>{settings.address}</span>
-            </p>
-            <ul className="space-y-2 text-[13.5px] text-white/90">
+            <ul className="space-y-2.5 text-[14px] text-white/85">
               <li>
-                <Link href="/staff" className="hover:underline">
-                  Reception &amp; Cashier Desk →
+                <Link href="/cottages?category=Springfront%20Pavilion" className="hover:text-white hover:underline">
+                  Springfront Pavilions
                 </Link>
               </li>
               <li>
-                <Link href="/admin" className="hover:underline">
-                  Resort Manager Admin →
+                <Link href="/cottages?category=Poolside%20Cabana" className="hover:text-white hover:underline">
+                  Poolside Cabanas
+                </Link>
+              </li>
+              <li>
+                <Link href="/cottages?category=Family%20Bamboo%20Villa" className="hover:text-white hover:underline">
+                  Family Bamboo Villas
+                </Link>
+              </li>
+              <li>
+                <Link href="/cottages?category=Garden%20Gazebo" className="hover:text-white hover:underline">
+                  Garden Gazebos
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Col 4: Services & Staff */}
+          <div>
+            <h3 className="text-[12px] font-semibold uppercase tracking-[0.12em] text-white/55 mb-4">
+              Services &amp; Staff
+            </h3>
+            <ul className="space-y-2.5 text-[14px] text-white/85">
+              <li>
+                <Link href="/walk-in" className="hover:text-white hover:underline">
+                  Walk-In Queue
+                </Link>
+              </li>
+              <li>
+                <Link href="/reserve" className="hover:text-white hover:underline">
+                  Advance Reservation
+                </Link>
+              </li>
+              <li>
+                <Link href="/portal" className="hover:text-white hover:underline">
+                  Guest Portal
+                </Link>
+              </li>
+              <li>
+                <Link href="/staff" className="hover:text-white hover:underline">
+                  Reception Desk →
+                </Link>
+              </li>
+              <li>
+                <Link href="/admin" className="hover:text-white hover:underline">
+                  Manager Admin →
                 </Link>
               </li>
             </ul>
           </div>
         </div>
 
-        {/* Bottom Legal & Centered Crest */}
-        <div className="flex flex-col items-center justify-between gap-6 py-8 md:flex-row">
-          <div className="text-[12.5px] text-white/85 text-center md:text-left">
-            <p>© {new Date().getFullYear()} {settings.resort_name}. All rights reserved.</p>
-            <p className="mt-1 text-white/75">
-              Rates shown reflect active resort configuration in {settings.currency} ({settings.timezone}).
-            </p>
-          </div>
-
-          <TampisawCrest className="h-11 w-11 shrink-0" color="#FFFFFF" />
-
-          <div className="text-[11px] uppercase tracking-[0.18em] text-white/85 text-center md:text-right">
-            Living Mountain Spring Sanctuary
-          </div>
+        {/* Bottom Legal Strip */}
+        <div className="flex flex-col items-center justify-between gap-3 pt-7 text-[12.5px] text-white/65 md:flex-row">
+          <p>© {new Date().getFullYear()} {settings.resort_name}. All rights reserved.</p>
+          <p>
+            Rates reflect active resort configuration in {settings.currency} ({settings.timezone}).
+          </p>
         </div>
       </div>
     </footer>

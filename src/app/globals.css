@@ -1,19 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #ebe9e4;
+  --bg-canvas: #f4f6f4;
   --bg-surface: #ffffff;
-  --bg-utility: #0e1a1c;
-  --ink-primary: #0a2e33;
-  --ink-booking: #14464d;
-  --ink-bronze: #3a3122;
-  --ink-muted: rgba(10, 46, 51, 0.62);
-  --accent-sand: #b89f7d;
-  --accent-sand-dark: #9f8664;
-  --surface-cream: #faf7f0;
-  --font-cormorant: 'Cormorant Garamond', Georgia, serif;
-  --font-niramit: 'Niramit', system-ui, -apple-system, sans-serif;
-  --border-stone: #d8d4cc;
+  --bg-utility: #102420;
+  --ink-primary: #16302b;
+  --ink-booking: #1f6e66;
+  --ink-bronze: #1f3a34;
+  --ink-muted: rgba(22, 48, 43, 0.64);
+  --accent-sand: #c4633e;
+  --accent-sand-dark: #a84f2e;
+  --surface-cream: #eaf1ee;
+  --border-stone: #d7e0dc;
+  --font-display-family: 'Fraunces', Georgia, serif;
+  --font-body-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
 }
 
 @theme inline {
@@ -27,8 +27,8 @@
   --color-sand-dark: var(--accent-sand-dark);
   --color-cream: var(--surface-cream);
   --color-stone-line: var(--border-stone);
-  --font-display: var(--font-cormorant), Georgia, serif;
-  --font-body: var(--font-niramit), system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-display-family), Georgia, serif;
+  --font-body: var(--font-body-family), system-ui, -apple-system, sans-serif;
 }
 
 html {
@@ -40,7 +40,7 @@ body {
   color: var(--ink-primary);
   font-family: var(--font-body);
   font-size: 15px;
-  line-height: 1.5;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -52,7 +52,7 @@ body {
   font-family: var(--font-body);
 }
 
-/* Banyan Tree Sharp-Luxury Button System (0px radius, uppercase editorial font) */
+/* Primary & Secondary Rounded Pill Button System */
 .btn-sand {
   display: inline-flex;
   align-items: center;
@@ -61,19 +61,21 @@ body {
   background-color: var(--accent-sand);
   color: #ffffff;
   border: 1px solid var(--accent-sand);
-  border-radius: 0px;
-  font-family: var(--font-display);
-  font-size: 14px;
+  border-radius: 9999px;
+  font-family: var(--font-body-family);
+  font-size: 13.5px;
   font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  padding: 0.72rem 1.9rem;
-  transition: background-color 180ms ease, border-color 180ms ease, opacity 180ms ease;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  padding: 0.68rem 1.6rem;
+  box-shadow: 0 1px 2px rgba(22, 48, 43, 0.12);
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, opacity 180ms ease;
   cursor: pointer;
 }
 .btn-sand:hover:not(:disabled) {
   background-color: var(--accent-sand-dark);
   border-color: var(--accent-sand-dark);
+  box-shadow: 0 4px 10px rgba(196, 99, 62, 0.22);
 }
 .btn-sand:disabled {
   opacity: 0.5;
@@ -88,14 +90,14 @@ body {
   background-color: transparent;
   color: var(--ink-primary);
   border: 1px solid var(--accent-sand);
-  border-radius: 0px;
-  font-family: var(--font-display);
-  font-size: 14px;
+  border-radius: 9999px;
+  font-family: var(--font-body-family);
+  font-size: 13.5px;
   font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  padding: 0.72rem 1.9rem;
-  transition: background-color 180ms ease, color 180ms ease;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  padding: 0.68rem 1.6rem;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
   cursor: pointer;
 }
 .btn-outline-sand:hover:not(:disabled) {
@@ -108,21 +110,23 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  background-color: transparent;
+  background-color: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(6px);
   color: #ffffff;
-  border: 1px solid #ffffff;
-  border-radius: 0px;
-  font-family: var(--font-display);
-  font-size: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: 9999px;
+  font-family: var(--font-body-family);
+  font-size: 13.5px;
   font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  padding: 0.72rem 1.9rem;
-  transition: background-color 180ms ease, color 180ms ease;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  padding: 0.68rem 1.6rem;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
   cursor: pointer;
 }
 .btn-outline-white:hover:not(:disabled) {
   background-color: #ffffff;
+  border-color: #ffffff;
   color: var(--ink-primary);
 }
 
@@ -134,55 +138,42 @@ body {
   background-color: var(--ink-primary);
   color: #ffffff;
   border: 1px solid var(--ink-primary);
-  border-radius: 0px;
-  font-family: var(--font-display);
-  font-size: 14px;
+  border-radius: 9999px;
+  font-family: var(--font-body-family);
+  font-size: 13.5px;
   font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  padding: 0.72rem 1.9rem;
-  transition: background-color 180ms ease, opacity 180ms ease;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  padding: 0.68rem 1.6rem;
+  box-shadow: 0 1px 2px rgba(22, 48, 43, 0.12);
+  transition: background-color 180ms ease, border-color 180ms ease, opacity 180ms ease;
   cursor: pointer;
 }
 .btn-teal:hover:not(:disabled) {
   background-color: var(--ink-booking);
+  border-color: var(--ink-booking);
 }
 .btn-teal:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-/* Sharp editorial form input */
+/* Soft rounded form input */
 .input-editorial {
   width: 100%;
   background-color: #ffffff;
   border: 1px solid var(--border-stone);
-  border-radius: 0px;
-  padding: 0.625rem 0.85rem;
+  border-radius: 0.75rem;
+  padding: 0.65rem 0.9rem;
   font-family: var(--font-body);
   font-size: 14.5px;
   color: var(--ink-primary);
-  transition: border-color 150ms ease;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 .input-editorial:focus {
   outline: none;
   border-color: var(--ink-booking);
-}
-
-.input-underline {
-  width: 100%;
-  background-color: transparent;
-  border: 0;
-  border-bottom: 1px solid #c9c4ba;
-  border-radius: 0px;
-  padding: 0.35rem 0;
-  font-family: var(--font-body);
-  font-size: 14.5px;
-  color: var(--ink-primary);
-}
-.input-underline:focus {
-  outline: none;
-  border-bottom-color: var(--ink-primary);
+  box-shadow: 0 0 0 3px rgba(31, 110, 102, 0.14);
 }
 
 /* Clean print layout for System Payment Acknowledgements & Admission Passes */

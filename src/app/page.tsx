@@ -2,11 +2,12 @@ import Image from 'next/image';
 import Link from 'next/link';
 import {
   AlertCircle,
+  ArrowRight,
   CalendarCheck2,
-  ChevronRight,
+  Check,
+  ChevronDown,
   Droplets,
   QrCode,
-  Check,
 } from 'lucide-react';
 import { getCurrentUserProfile, getPublicResortData } from '@/lib/resort-data';
 import { SiteHeader } from '@/components/SiteHeader';
@@ -50,8 +51,8 @@ export default async function HomePage() {
       <SiteHeader settings={settings} profile={profile} transparentOnHero />
 
       <main>
-        {/* SECTION 1: FULL-BLEED CINEMATIC HERO (~540–580px so Hero + Flush Booking Bar fit above the fold) */}
-        <section className="relative h-[535px] xl:h-[580px] w-full overflow-hidden bg-teal-deep pt-[114px]">
+        {/* HERO SECTION */}
+        <section className="relative flex min-h-[560px] xl:min-h-[600px] w-full items-center overflow-hidden bg-teal-deep pt-[76px] pb-24">
           <Image
             src="/images/hero-spring.jpg"
             alt={`${settings.resort_name} natural mountain spring pool`}
@@ -60,39 +61,30 @@ export default async function HomePage() {
             sizes="100vw"
             className="object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#061D21]/82 via-[#0A2E33]/48 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#102420]/84 via-[#16302B]/52 to-[#16302B]/20" />
 
-          <div className="relative z-10 mx-auto flex h-full max-w-[1440px] flex-col justify-center px-6 lg:px-14 pb-8">
+          <div className="relative z-10 mx-auto w-full max-w-[1360px] px-6 lg:px-12 py-12">
             <div className="max-w-2xl text-white">
-              <p className="font-display text-[13px] font-semibold uppercase tracking-[0.28em] text-sand">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/12 px-4 py-1.5 text-[12px] font-medium text-white/95 backdrop-blur-xs">
+                <Droplets className="h-3.5 w-3.5 text-emerald-300" />
                 {settings.tagline}
-              </p>
-              <h1 className="mt-3 font-display text-[42px] sm:text-[54px] font-bold uppercase leading-[1.15] tracking-[0.14em]">
-                Begin Your Sanctuary
+              </span>
+
+              <h1 className="mt-5 font-display text-[40px] sm:text-[56px] font-semibold leading-[1.1] tracking-tight">
+                Begin Your Natural Spring Escape
               </h1>
-              <p className="mt-4 max-w-xl text-[15.5px] leading-relaxed text-white/90">
+              <p className="mt-4 max-w-xl text-[16px] leading-relaxed text-white/88">
                 {settings.description}
               </p>
 
-              {/* Editorial Circle-Chevron Link (Signature Banyan Tree CTA) */}
-              <div className="mt-7 flex flex-wrap items-center gap-6">
-                <Link
-                  href="/cottages"
-                  className="group inline-flex items-center gap-3 font-display text-[17px] font-medium tracking-[0.06em] text-white hover:text-sand transition"
-                >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/75 group-hover:border-sand transition">
-                    <ChevronRight className="h-4 w-4" />
-                  </span>
+              <div className="mt-8 flex flex-wrap items-center gap-3.5">
+                <Link href="/cottages" className="btn-sand !py-3 !px-7">
                   <span>Explore Our Cottages</span>
+                  <ArrowRight className="h-4 w-4" />
                 </Link>
 
-                <Link
-                  href="/walk-in"
-                  className="group inline-flex items-center gap-3 font-display text-[17px] font-medium tracking-[0.06em] text-white/90 hover:text-sand transition"
-                >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/55 group-hover:border-sand transition">
-                    <QrCode className="h-3.5 w-3.5" />
-                  </span>
+                <Link href="/walk-in" className="btn-outline-white !py-3 !px-7">
+                  <QrCode className="h-4 w-4" />
                   <span>Pre-Register Walk-In</span>
                 </Link>
               </div>
@@ -100,33 +92,38 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* SECTION 2: ATTACHED WHITE BOOKING & WALK-IN BAR (Flush beneath Hero) */}
+        {/* FLOATING QUICK BOOKING & WALK-IN BAR */}
         <HeroBookingBar sessions={sessions} categories={categories} cottages={cottages} />
 
-        {/* SECTION 3: LIVE OPERATING & WATER CONDITION NOTICE BAND (Sec. 15.5) */}
+        {/* COMPACT LIVE SPRING STATUS & ANNOUNCEMENTS */}
         {(settings.water_condition_note || announcements.length > 0) && (
-          <section id="announcements" className="border-b border-stone-line bg-cream">
-            <div className="mx-auto max-w-[1440px] px-6 py-4 lg:px-10">
+          <section id="announcements" className="mx-auto mt-8 max-w-6xl px-4 sm:px-6">
+            <div className="rounded-2xl border border-stone-line bg-cream/90 p-5">
               <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <div className="flex items-start gap-3">
-                  <Droplets className="h-4 w-4 text-teal-booking shrink-0 mt-1" />
-                  <div className="text-[13.5px] text-teal-deep">
-                    <strong className="font-display uppercase tracking-[0.14em] text-[12px] mr-2">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-teal-booking shadow-2xs">
+                    <Droplets className="h-4 w-4" />
+                  </div>
+                  <div className="text-[13.5px] leading-relaxed text-teal-deep">
+                    <strong className="mr-1.5 font-semibold text-teal-deep">
                       Live Spring Status:
                     </strong>
-                    <span>{settings.water_condition_note}</span>
+                    <span className="text-teal-deep/85">{settings.water_condition_note}</span>
                   </div>
                 </div>
                 <StatusBadge status={settings.operating_status} className="shrink-0 self-start md:self-center" />
               </div>
 
               {announcements.length > 0 && (
-                <div className="mt-3 grid grid-cols-1 gap-3 border-t border-stone-line/70 pt-3 md:grid-cols-2">
+                <div className="mt-4 grid grid-cols-1 gap-3 border-t border-stone-line/80 pt-3.5 md:grid-cols-2">
                   {announcements.slice(0, 2).map((a) => (
-                    <div key={a.id} className="flex items-start gap-2.5 text-[13px] text-teal-deep/85">
-                      <AlertCircle className="h-4 w-4 text-sand-dark shrink-0 mt-0.5" />
+                    <div
+                      key={a.id}
+                      className="flex items-start gap-2.5 rounded-xl bg-white/75 p-3 text-[13px] text-teal-deep/85"
+                    >
+                      <AlertCircle className="h-4 w-4 text-sand shrink-0 mt-0.5" />
                       <div>
-                        <strong className="font-medium text-teal-deep">{a.title}:</strong> {a.body}
+                        <strong className="font-semibold text-teal-deep">{a.title}:</strong> {a.body}
                       </div>
                     </div>
                   ))}
@@ -136,77 +133,118 @@ export default async function HomePage() {
           </section>
         )}
 
-        {/* SECTION 4: DISCOVER OUR COTTAGES (Crisp White Surface, Banyan Section Rhythm) */}
-        <section className="bg-white py-20">
-          <div className="mx-auto max-w-[1360px] px-6 lg:px-12">
-            <div className="text-center">
-              <p className="font-display text-[12px] font-semibold uppercase tracking-[0.26em] text-sand-dark">
-                Curated Springfront Spaces
+        {/* SECTION 1: TWO WAYS TO VISIT */}
+        <section className="bg-canvas py-16">
+          <div className="mx-auto max-w-6xl px-6 lg:px-8">
+            <div className="mx-auto max-w-2xl text-center">
+              <p className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-teal-booking">
+                Designed for Calm Arrivals
               </p>
-              <h2 className="mt-2 font-display text-[36px] sm:text-[40px] font-semibold uppercase tracking-[0.14em] text-teal-deep">
-                Discover Our Cottages
+              <h2 className="mt-2 font-display text-[32px] sm:text-[38px] font-semibold leading-tight text-teal-deep">
+                Two Simple Ways to Visit
               </h2>
-              <p className="mx-auto mt-3 max-w-2xl text-[14.5px] text-teal-deep/75">
-                Choose from direct springfront pavilions, billowing linen cabanas, and elevated family
-                bamboo villas—each with transparent session pricing and real-time availability.
-              </p>
             </div>
 
-            <div className="mt-12 grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
-              {displayCottages.map((cottage) => (
-                <CottageCard
-                  key={cottage.id}
-                  cottage={cottage}
-                  startingPrice={getStartingCottagePrice(cottage.id)}
-                />
-              ))}
-            </div>
+            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
+              {/* 01: Walk-In Pre-Registration */}
+              <div className="flex flex-col rounded-2xl border border-stone-line bg-white p-8 shadow-xs">
+                <div className="flex items-center justify-between">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-cream text-teal-booking">
+                    <QrCode className="h-6 w-6" />
+                  </div>
+                  <span className="font-display text-[26px] font-semibold text-stone-line">
+                    01
+                  </span>
+                </div>
+                <h3 className="mt-5 font-display text-[24px] font-semibold text-teal-deep">
+                  Walk-In Pre-Registration
+                </h3>
+                <p className="mt-2.5 flex-1 text-[14.5px] leading-relaxed text-teal-deep/75">
+                  Skip peak-season queues by entering your group details online before reaching reception.
+                  Receive a queue reference and QR code; staff verify headcount, apply discounts, and
+                  confirm final admission at the desk.
+                </p>
+                <div className="mt-6">
+                  <Link href="/walk-in" className="btn-outline-sand w-full sm:w-auto">
+                    Start Walk-In Form
+                  </Link>
+                </div>
+              </div>
 
-            <div className="mt-12 text-center">
-              <Link href="/cottages" className="btn-outline-sand">
-                View All {cottages.length} Cottages &amp; Filter by Amenities
-              </Link>
+              {/* 02: Advance Cottage Reservation */}
+              <div className="flex flex-col rounded-2xl border border-stone-line bg-white p-8 shadow-xs">
+                <div className="flex items-center justify-between">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-sand/12 text-sand">
+                    <CalendarCheck2 className="h-6 w-6" />
+                  </div>
+                  <span className="font-display text-[26px] font-semibold text-stone-line">
+                    02
+                  </span>
+                </div>
+                <h3 className="mt-5 font-display text-[24px] font-semibold text-teal-deep">
+                  Advance Cottage Reservation
+                </h3>
+                <p className="mt-2.5 flex-1 text-[14.5px] leading-relaxed text-teal-deep/75">
+                  Filter cottages by capacity, zone, and amenities for your chosen date and time session.
+                  Protected by a {settings.hold_expiry_minutes}-minute temporary hold and database-level
+                  double-booking locks while you complete your {settings.deposit_percent}% deposit.
+                </p>
+                <div className="mt-6">
+                  <Link href="/reserve" className="btn-sand w-full sm:w-auto">
+                    Reserve a Cottage
+                  </Link>
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* SECTION 5: NATURAL-WATER SPRING EDITORIAL SPLIT (Banyan HorizontalCardView on #EBE9E4) */}
-        <section id="natural-spring" className="bg-canvas py-20">
-          <div className="mx-auto max-w-[1360px] px-6 lg:px-12">
-            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-teal-deep lg:col-span-7">
-                <Image
-                  src="/images/spring-pool.jpg"
-                  alt="Natural gravity-fed mountain spring cascading over warm limestone ledges"
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 58vw"
-                  className="object-cover"
-                />
-              </div>
-
-              <div className="lg:col-span-5 lg:pl-6">
-                <p className="font-display text-[12px] font-semibold uppercase tracking-[0.24em] text-sand-dark">
+        {/* SECTION 2: LIVING MOUNTAIN SPRING (REVERSED: TEXT LEFT, PHOTO RIGHT) */}
+        <section id="natural-spring" className="border-y border-stone-line bg-white py-20">
+          <div className="mx-auto max-w-[1320px] px-6 lg:px-12">
+            <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+              <div className="lg:col-span-5">
+                <p className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-teal-booking">
                   Living Mountain Source
                 </p>
-                <h2 className="mt-2 font-display text-[30px] sm:text-[34px] font-semibold uppercase leading-[1.28] tracking-[0.14em] text-teal-deep">
+                <h2 className="mt-2 font-display text-[32px] sm:text-[38px] font-semibold leading-tight text-teal-deep">
                   Fed Continuously by Natural Spring Water
                 </h2>
-                <p className="mt-5 text-[14.5px] leading-relaxed text-teal-deep/80">
+                <p className="mt-4 text-[15px] leading-relaxed text-teal-deep/80">
                   {settings.natural_water_overview}
                 </p>
 
-                <div className="mt-6 space-y-2.5 border-t border-stone-line pt-5 text-[13.5px] text-teal-deep/85">
+                {/* Metric Tiles */}
+                <div className="mt-6 grid grid-cols-2 gap-3.5">
+                  <div className="rounded-2xl border border-stone-line bg-cream/70 p-4">
+                    <span className="block font-display text-[30px] font-semibold leading-none text-teal-booking">
+                      {settings.max_pool_capacity}
+                    </span>
+                    <span className="mt-1.5 block text-[12px] font-medium text-teal-deep/75">
+                      Pool Guest Limit
+                    </span>
+                  </div>
+                  <div className="rounded-2xl border border-stone-line bg-cream/70 p-4">
+                    <span className="block font-display text-[30px] font-semibold leading-none text-sand">
+                      {settings.max_daily_capacity}
+                    </span>
+                    <span className="mt-1.5 block text-[12px] font-medium text-teal-deep/75">
+                      Daily Resort Cap
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-6 space-y-2.5 text-[14px] text-teal-deep/85">
                   <p className="flex items-start gap-2.5">
-                    <Check className="h-4 w-4 text-sand-dark shrink-0 mt-0.5" />
+                    <Check className="h-4 w-4 text-teal-booking shrink-0 mt-1" />
                     <span>
-                      Daily safe capacity monitoring ({settings.max_pool_capacity} pool guests /{' '}
-                      {settings.max_daily_capacity} daily resort limit).
+                      Staff-monitored water flow, weather advisories, and scheduled limestone flushing.
                     </span>
                   </p>
                   <p className="flex items-start gap-2.5">
-                    <Check className="h-4 w-4 text-sand-dark shrink-0 mt-0.5" />
+                    <Check className="h-4 w-4 text-teal-booking shrink-0 mt-1" />
                     <span>
-                      Staff-monitored water flow, weather advisories, and scheduled limestone flushing.
+                      Clear session hours and live operating status published directly from the desk.
                     </span>
                   </p>
                 </div>
@@ -217,63 +255,54 @@ export default async function HomePage() {
                   </Link>
                 </div>
               </div>
-            </div>
-          </div>
-        </section>
 
-        {/* SECTION 6: TWO CONNECTED VISIT FLOWS */}
-        <section className="bg-canvas pb-20">
-          <div className="mx-auto max-w-[1360px] px-6 lg:px-12">
-            <div className="mb-10 text-center">
-              <p className="font-display text-[12px] font-semibold uppercase tracking-[0.26em] text-sand-dark">
-                Designed for Calm Arrivals
-              </p>
-              <h2 className="mt-2 font-display text-[32px] sm:text-[38px] font-semibold uppercase tracking-[0.14em] text-teal-deep">
-                Seamless Admission &amp; Booking
-              </h2>
-            </div>
-
-            <div className="mx-auto grid max-w-4xl grid-cols-1 gap-7 md:grid-cols-2">
-              {/* Pillar 1: Walk-In Pre-Registration */}
-              <div className="flex flex-col border border-stone-line bg-white p-7">
-                <div className="flex h-11 w-11 items-center justify-center border border-sand bg-cream text-teal-deep">
-                  <QrCode className="h-5 w-5" />
-                </div>
-                <h3 className="mt-5 font-display text-[22px] font-medium text-teal-deep">
-                  Walk-In Pre-Registration
-                </h3>
-                <p className="mt-2.5 flex-1 text-[14px] leading-relaxed text-teal-deep/75">
-                  Skip peak-season queues by entering your group details online before reaching reception.
-                  Receive a queue reference and QR code; staff verify headcount, apply discounts, and
-                  confirm final admission at the desk.
-                </p>
-                <Link href="/walk-in" className="btn-outline-sand mt-6 w-full !py-2.5 !text-[12.5px]">
-                  Start Walk-In Form
-                </Link>
-              </div>
-
-              {/* Pillar 2: Advance Cottage Reservation */}
-              <div className="flex flex-col border border-stone-line bg-white p-7">
-                <div className="flex h-11 w-11 items-center justify-center border border-sand bg-cream text-teal-deep">
-                  <CalendarCheck2 className="h-5 w-5" />
-                </div>
-                <h3 className="mt-5 font-display text-[22px] font-medium text-teal-deep">
-                  Advance Cottage Reservation
-                </h3>
-                <p className="mt-2.5 flex-1 text-[14px] leading-relaxed text-teal-deep/75">
-                  Filter cottages by capacity, zone, and amenities for your chosen date and time session.
-                  Protected by a {settings.hold_expiry_minutes}-minute temporary hold and database-level
-                  double-booking locks while you complete your {settings.deposit_percent}% deposit.
-                </p>
-                <Link href="/reserve" className="btn-sand mt-6 w-full !py-2.5 !text-[12.5px]">
-                  Reserve a Cottage
-                </Link>
+              <div className="relative aspect-[16/11] w-full overflow-hidden rounded-3xl bg-teal-deep shadow-md lg:col-span-7">
+                <Image
+                  src="/images/spring-pool.jpg"
+                  alt="Natural gravity-fed mountain spring cascading over warm limestone ledges"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 58vw"
+                  className="object-cover"
+                />
               </div>
             </div>
           </div>
         </section>
 
-        {/* SECTION 7: LIVE RATES, SESSIONS & POLICIES DARK TAB SWITCHER */}
+        {/* SECTION 3: FEATURED COTTAGES (LEFT-ALIGNED HEADER + 3-COL GRID) */}
+        <section className="bg-canvas py-20">
+          <div className="mx-auto max-w-[1320px] px-6 lg:px-12">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-teal-booking">
+                  Curated Springfront Spaces
+                </p>
+                <h2 className="mt-1.5 font-display text-[32px] sm:text-[38px] font-semibold leading-tight text-teal-deep">
+                  Featured Cottages
+                </h2>
+                <p className="mt-2 max-w-xl text-[14.5px] text-teal-deep/75">
+                  Choose from springfront pavilions, shaded poolside cabanas, and spacious family
+                  bamboo villas—each with transparent session pricing and live availability.
+                </p>
+              </div>
+              <Link href="/cottages" className="btn-outline-sand shrink-0 self-start sm:self-end">
+                View All {cottages.length} Cottages
+              </Link>
+            </div>
+
+            <div className="mt-10 grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
+              {displayCottages.map((cottage) => (
+                <CottageCard
+                  key={cottage.id}
+                  cottage={cottage}
+                  startingPrice={getStartingCottagePrice(cottage.id)}
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 4: LIVE RATES, SESSIONS & POLICIES (LIGHT SURFACE) */}
         <RatesAndPoliciesTabs
           settings={settings}
           categories={categories}
@@ -283,37 +312,54 @@ export default async function HomePage() {
           cottageRules={cottageRules}
         />
 
-        {/* SECTION 10: FREQUENTLY ASKED QUESTIONS */}
+        {/* SECTION 5: FREQUENTLY ASKED QUESTIONS (2-COLUMN SPLIT) */}
         <section id="faqs" className="bg-canvas py-20">
-          <div className="mx-auto max-w-[1000px] px-6 lg:px-10">
-            <div className="text-center">
-              <p className="font-display text-[12px] font-semibold uppercase tracking-[0.26em] text-sand-dark">
-                Before You Arrive
-              </p>
-              <h2 className="mt-2 font-display text-[34px] font-semibold uppercase tracking-[0.14em] text-teal-deep">
-                Frequently Asked Questions
-              </h2>
-            </div>
+          <div className="mx-auto max-w-[1320px] px-6 lg:px-12">
+            <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 items-start">
+              <div className="lg:col-span-4 lg:sticky lg:top-[104px]">
+                <p className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-teal-booking">
+                  Before You Arrive
+                </p>
+                <h2 className="mt-2 font-display text-[32px] sm:text-[36px] font-semibold leading-tight text-teal-deep">
+                  Frequently Asked Questions
+                </h2>
+                <p className="mt-3 text-[14.5px] leading-relaxed text-teal-deep/75">
+                  Everything you need to know about session timing, natural spring water policies,
+                  walk-in pre-registration, and reservation holds.
+                </p>
+                <Link href="/#contact" className="btn-outline-sand mt-6">
+                  Ask Our Reception Team
+                </Link>
+              </div>
 
-            <div className="mt-10 divide-y divide-stone-line border border-stone-line bg-white">
-              {faqs.map((faq) => (
-                <details key={faq.id} className="group p-6">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-[19px] font-medium text-teal-deep">
-                    <span>{faq.question}</span>
-                    <span className="text-sand-dark text-xs uppercase tracking-[0.16em] shrink-0">
-                      {faq.category}
-                    </span>
-                  </summary>
-                  <p className="mt-3 text-[14.5px] leading-relaxed text-teal-deep/80">
-                    {faq.answer}
-                  </p>
-                </details>
-              ))}
+              <div className="space-y-3.5 lg:col-span-8">
+                {faqs.map((faq) => (
+                  <details
+                    key={faq.id}
+                    className="group rounded-2xl border border-stone-line bg-white p-5 sm:p-6 shadow-xs transition open:border-teal-booking/40"
+                  >
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4">
+                      <span className="font-display text-[19px] font-semibold text-teal-deep">
+                        {faq.question}
+                      </span>
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <span className="hidden sm:inline-block rounded-full bg-cream px-2.5 py-0.5 text-[11px] font-semibold text-teal-booking">
+                          {faq.category}
+                        </span>
+                        <ChevronDown className="h-4 w-4 text-teal-deep/55 transition-transform group-open:rotate-180" />
+                      </div>
+                    </summary>
+                    <p className="mt-3 text-[14.5px] leading-relaxed text-teal-deep/80">
+                      {faq.answer}
+                    </p>
+                  </details>
+                ))}
+              </div>
             </div>
           </div>
         </section>
 
-        {/* SECTION 11: CONTACT & INQUIRY */}
+        {/* SECTION 6: CONTACT & INQUIRY */}
         <ContactInquiryForm settings={settings} />
       </main>
 

@@ -404,21 +404,21 @@ export function AdminPortalClient({
     <div className="space-y-8">
       {msg && (
         <div
-          className={`flex items-center justify-between border px-5 py-3.5 text-[13.5px] ${
+          className={`flex items-center justify-between rounded-xl border px-5 py-3.5 text-[13.5px] ${
             msg.type === 'ok'
               ? 'border-[#B8DDD5] bg-[#E6F3F0] text-[#14594C]'
               : 'border-[#E8BEBE] bg-[#FBEAEA] text-[#8B2C2C]'
           }`}
         >
           <span>{msg.text}</span>
-          <button type="button" onClick={() => setMsg(null)} className="text-xs uppercase cursor-pointer">
+          <button type="button" onClick={() => setMsg(null)} className="text-xs font-semibold uppercase cursor-pointer">
             Dismiss
           </button>
         </div>
       )}
 
       {/* Admin Navigation Tabs */}
-      <div className="no-print flex flex-wrap gap-2 border-b border-stone-line">
+      <div className="no-print flex flex-wrap gap-1.5 rounded-2xl border border-stone-line bg-white p-1.5 w-fit max-w-full">
         {(
           [
             { id: 'reports', label: 'Reports & Revenue', icon: BarChart3 },
@@ -435,13 +435,13 @@ export function AdminPortalClient({
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 font-display text-[12.5px] font-semibold uppercase tracking-[0.14em] transition cursor-pointer ${
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-[12.5px] font-semibold transition cursor-pointer ${
                 tab === item.id
-                  ? 'border-sand text-teal-deep'
-                  : 'border-transparent text-teal-deep/60 hover:text-teal-deep'
+                  ? 'bg-teal-deep text-white shadow-xs'
+                  : 'text-teal-deep/65 hover:bg-cream hover:text-teal-deep'
               }`}
             >
-              <Icon className="h-4 w-4 text-sand-dark" />
+              <Icon className="h-4 w-4" />
               {item.label}
             </button>
           );
@@ -454,12 +454,12 @@ export function AdminPortalClient({
       {tab === 'reports' && (
         <div className="space-y-6">
           <div className="no-print flex flex-wrap items-center justify-between gap-4">
-            <div className="flex gap-2">
+            <div className="inline-flex gap-1 rounded-full border border-stone-line bg-white p-1">
               <button
                 type="button"
                 onClick={() => setReportScope('all')}
-                className={`border px-4 py-2 font-display text-[12px] font-semibold uppercase tracking-[0.14em] cursor-pointer ${
-                  reportScope === 'all' ? 'border-sand bg-sand text-white' : 'border-stone-line bg-white'
+                className={`rounded-full px-4 py-1.5 text-[12.5px] font-semibold transition cursor-pointer ${
+                  reportScope === 'all' ? 'bg-sand text-white shadow-xs' : 'text-teal-deep/70 hover:text-teal-deep'
                 }`}
               >
                 All Recorded Data
@@ -467,8 +467,8 @@ export function AdminPortalClient({
               <button
                 type="button"
                 onClick={() => setReportScope('today')}
-                className={`border px-4 py-2 font-display text-[12px] font-semibold uppercase tracking-[0.14em] cursor-pointer ${
-                  reportScope === 'today' ? 'border-sand bg-sand text-white' : 'border-stone-line bg-white'
+                className={`rounded-full px-4 py-1.5 text-[12.5px] font-semibold transition cursor-pointer ${
+                  reportScope === 'today' ? 'bg-sand text-white shadow-xs' : 'text-teal-deep/70 hover:text-teal-deep'
                 }`}
               >
                 Today ({today})
@@ -485,27 +485,27 @@ export function AdminPortalClient({
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="border border-stone-line bg-white p-5">
-              <span className="text-[11px] uppercase tracking-[0.14em] text-teal-deep/60">Verified Collections</span>
-              <p className="mt-1 font-display text-[28px] font-bold text-teal-deep">{formatPHP(totalRevenue)}</p>
+            <div className="rounded-2xl border border-stone-line bg-white p-5 shadow-xs">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">Verified Collections</span>
+              <p className="mt-1 font-display text-[28px] font-semibold text-teal-deep">{formatPHP(totalRevenue)}</p>
             </div>
-            <div className="border border-stone-line bg-white p-5">
-              <span className="text-[11px] uppercase tracking-[0.14em] text-teal-deep/60">Admission Revenue</span>
-              <p className="mt-1 font-display text-[28px] font-bold text-teal-booking">{formatPHP(admissionRev)}</p>
+            <div className="rounded-2xl border border-stone-line bg-white p-5 shadow-xs">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">Admission Revenue</span>
+              <p className="mt-1 font-display text-[28px] font-semibold text-teal-booking">{formatPHP(admissionRev)}</p>
             </div>
-            <div className="border border-stone-line bg-white p-5">
-              <span className="text-[11px] uppercase tracking-[0.14em] text-teal-deep/60">Cottage Revenue</span>
-              <p className="mt-1 font-display text-[28px] font-bold text-sand-dark">{formatPHP(cottageRev)}</p>
+            <div className="rounded-2xl border border-stone-line bg-white p-5 shadow-xs">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">Cottage Revenue</span>
+              <p className="mt-1 font-display text-[28px] font-semibold text-sand">{formatPHP(cottageRev)}</p>
             </div>
-            <div className="border border-stone-line bg-white p-5">
-              <span className="text-[11px] uppercase tracking-[0.14em] text-teal-deep/60">Guests Admitted</span>
-              <p className="mt-1 font-display text-[28px] font-bold text-teal-deep">{totalGuestsServed}</p>
+            <div className="rounded-2xl border border-stone-line bg-white p-5 shadow-xs">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">Guests Admitted</span>
+              <p className="mt-1 font-display text-[28px] font-semibold text-teal-deep">{totalGuestsServed}</p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="lg:col-span-5 border border-stone-line bg-white p-6">
-              <h3 className="font-display text-[19px] font-semibold uppercase tracking-[0.14em] mb-4">
+            <div className="lg:col-span-5 rounded-2xl border border-stone-line bg-white p-6 shadow-xs">
+              <h3 className="font-display text-[20px] font-semibold mb-4">
                 Collections by Payment Method
               </h3>
               <div className="space-y-3 text-[14px]">
@@ -518,8 +518,8 @@ export function AdminPortalClient({
               </div>
             </div>
 
-            <div className="lg:col-span-7 border border-stone-line bg-white p-6">
-              <h3 className="font-display text-[19px] font-semibold uppercase tracking-[0.14em] mb-4">
+            <div className="lg:col-span-7 rounded-2xl border border-stone-line bg-white p-6 shadow-xs">
+              <h3 className="font-display text-[20px] font-semibold mb-4">
                 Cottage Utilization &amp; Revenue
               </h3>
               <div className="overflow-x-auto">
@@ -561,10 +561,10 @@ export function AdminPortalClient({
       {tab === 'pricing' && (
         <div className="space-y-8">
           {/* Live Sample Transaction Previewer (Sec. 13.2) */}
-          <div className="border border-teal-deep bg-white p-6 space-y-4">
+          <div className="rounded-2xl border border-teal-deep bg-white p-6 shadow-xs space-y-4">
             <div className="flex items-center gap-2">
-              <Calculator className="h-5 w-5 text-sand-dark" />
-              <h2 className="font-display text-[20px] font-semibold uppercase tracking-[0.14em] text-teal-deep">
+              <Calculator className="h-5 w-5 text-teal-booking" />
+              <h2 className="font-display text-[21px] font-semibold text-teal-deep">
                 Live Rate Rule Simulator (Test Any Date &amp; Group)
               </h2>
             </div>
@@ -622,8 +622,8 @@ export function AdminPortalClient({
           </div>
 
           {/* Special Peak / Holiday / Closure Dates */}
-          <div className="border border-stone-line bg-white p-6 space-y-4">
-            <h3 className="font-display text-[20px] font-semibold uppercase tracking-[0.14em]">
+          <div className="rounded-2xl border border-stone-line bg-white p-6 shadow-xs space-y-4">
+            <h3 className="font-display text-[21px] font-semibold">
               Peak Season, Holidays &amp; Closure Calendar
             </h3>
             <form onSubmit={handleAddSpecialDate} className="grid grid-cols-1 gap-3 sm:grid-cols-4">
@@ -640,7 +640,7 @@ export function AdminPortalClient({
 
             <div className="flex flex-wrap gap-2 pt-2">
               {specialDates.map((sd) => (
-                <span key={sd.id} className="border border-stone-line bg-canvas/60 px-3 py-1.5 text-[12.5px]">
+                <span key={sd.id} className="rounded-full border border-stone-line bg-canvas/70 px-3 py-1 text-[12.5px]">
                   <strong>{sd.date_value}</strong> — {sd.label} ({sd.season_type.toUpperCase()})
                 </span>
               ))}
@@ -648,8 +648,8 @@ export function AdminPortalClient({
           </div>
 
           {/* Admission Rate Rules Editor */}
-          <div className="border border-stone-line bg-white p-6">
-            <h3 className="font-display text-[20px] font-semibold uppercase tracking-[0.14em] mb-4">
+          <div className="rounded-2xl border border-stone-line bg-white p-6 shadow-xs">
+            <h3 className="font-display text-[21px] font-semibold mb-4">
               Admission Rate Rules (Editable PHP)
             </h3>
             <div className="max-h-[420px] overflow-y-auto">
@@ -692,8 +692,8 @@ export function AdminPortalClient({
           </div>
 
           {/* Cottage Rate Rules Editor */}
-          <div className="border border-stone-line bg-white p-6">
-            <h3 className="font-display text-[20px] font-semibold uppercase tracking-[0.14em] mb-4">
+          <div className="rounded-2xl border border-stone-line bg-white p-6 shadow-xs">
+            <h3 className="font-display text-[21px] font-semibold mb-4">
               Cottage Rate Rules (Editable PHP)
             </h3>
             <div className="max-h-[380px] overflow-y-auto">
@@ -740,8 +740,8 @@ export function AdminPortalClient({
       {/* ============================================================== */}
       {tab === 'inventory' && (
         <div className="space-y-8">
-          <div className="border border-stone-line bg-white p-6">
-            <h3 className="font-display text-[20px] font-semibold uppercase tracking-[0.14em] mb-4">
+          <div className="rounded-2xl border border-stone-line bg-white p-6 shadow-xs">
+            <h3 className="font-display text-[21px] font-semibold mb-4">
               Cottage Inventory &amp; Booking Eligibility
             </h3>
             <div className="overflow-x-auto">
@@ -800,8 +800,8 @@ export function AdminPortalClient({
       {/* TAB 4: RESORT SETTINGS, CAPACITY, WATER STATUS & POLICIES      */}
       {/* ============================================================== */}
       {tab === 'settings' && (
-        <form onSubmit={handleSaveSettings} className="border border-stone-line bg-white p-7 space-y-6">
-          <h2 className="font-display text-[22px] font-semibold uppercase tracking-[0.14em]">
+        <form onSubmit={handleSaveSettings} className="rounded-2xl border border-stone-line bg-white p-7 shadow-xs space-y-6">
+          <h2 className="font-display text-[22px] font-semibold">
             Resort Operations, Water Status &amp; Capacity Rules
           </h2>
 
@@ -945,8 +945,8 @@ export function AdminPortalClient({
       {/* ============================================================== */}
       {tab === 'cms' && (
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-5 border border-stone-line bg-white p-6 space-y-5">
-            <h3 className="font-display text-[20px] font-semibold uppercase tracking-[0.14em]">
+          <div className="lg:col-span-5 rounded-2xl border border-stone-line bg-white p-6 shadow-xs space-y-5">
+            <h3 className="font-display text-[20px] font-semibold">
               Publish Public Announcement
             </h3>
             <form onSubmit={handlePublishAnnouncement} className="space-y-3">
@@ -970,8 +970,8 @@ export function AdminPortalClient({
             </div>
           </div>
 
-          <div className="lg:col-span-7 border border-stone-line bg-white p-6 space-y-4">
-            <h3 className="font-display text-[20px] font-semibold uppercase tracking-[0.14em]">
+          <div className="lg:col-span-7 rounded-2xl border border-stone-line bg-white p-6 shadow-xs space-y-4">
+            <h3 className="font-display text-[20px] font-semibold">
               Public Contact Inquiries ({inquiries.length})
             </h3>
             <div className="space-y-3">
@@ -979,7 +979,7 @@ export function AdminPortalClient({
                 <p className="text-teal-deep/60 text-center py-6">No inquiries submitted yet.</p>
               ) : (
                 inquiries.map((inq) => (
-                  <div key={inq.id} className="border border-stone-line p-4 space-y-2 text-[13.5px]">
+                  <div key={inq.id} className="rounded-xl border border-stone-line p-4 space-y-2 text-[13.5px]">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <strong>{inq.subject}</strong>
                       <select
@@ -1011,8 +1011,8 @@ export function AdminPortalClient({
       {/* ============================================================== */}
       {tab === 'users_audit' && (
         <div className="space-y-8">
-          <div className="border border-stone-line bg-white p-6">
-            <h3 className="font-display text-[20px] font-semibold uppercase tracking-[0.14em] mb-4">
+          <div className="rounded-2xl border border-stone-line bg-white p-6 shadow-xs">
+            <h3 className="font-display text-[20px] font-semibold mb-4">
               User Accounts &amp; Role-Based Access Control
             </h3>
             <div className="overflow-x-auto">
@@ -1049,10 +1049,10 @@ export function AdminPortalClient({
             </div>
           </div>
 
-          <div className="border border-stone-line bg-white p-6">
+          <div className="rounded-2xl border border-stone-line bg-white p-6 shadow-xs">
             <div className="flex items-center gap-2 mb-4">
-              <FileText className="h-5 w-5 text-sand-dark" />
-              <h3 className="font-display text-[20px] font-semibold uppercase tracking-[0.14em]">
+              <FileText className="h-5 w-5 text-teal-booking" />
+              <h3 className="font-display text-[20px] font-semibold">
                 Immutable Audit Trail ({auditLogs.length} latest records)
               </h3>
             </div>

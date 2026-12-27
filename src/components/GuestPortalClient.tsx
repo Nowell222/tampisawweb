@@ -231,51 +231,51 @@ export function GuestPortalClient({
     <div className="space-y-8">
       {/* Quick KPI Strip */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="border border-stone-line bg-white p-5">
-          <span className="text-[11px] uppercase tracking-[0.16em] text-teal-deep/60">
+        <div className="rounded-2xl border border-stone-line bg-white p-5 shadow-xs">
+          <span className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">
             Cottage Reservations
           </span>
           <p className="mt-1 font-display text-[32px] font-semibold text-teal-deep">
             {reservations.length}
           </p>
         </div>
-        <div className="border border-stone-line bg-white p-5">
-          <span className="text-[11px] uppercase tracking-[0.16em] text-teal-deep/60">
+        <div className="rounded-2xl border border-stone-line bg-white p-5 shadow-xs">
+          <span className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">
             Walk-In Queue Passes
           </span>
           <p className="mt-1 font-display text-[32px] font-semibold text-teal-deep">
             {walkins.length}
           </p>
         </div>
-        <div className="border border-stone-line bg-white p-5">
-          <span className="text-[11px] uppercase tracking-[0.16em] text-teal-deep/60">
+        <div className="rounded-2xl border border-stone-line bg-white p-5 shadow-xs">
+          <span className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">
             Completed / Active Visits
           </span>
           <p className="mt-1 font-display text-[32px] font-semibold text-teal-deep">
             {visits.length}
           </p>
         </div>
-        <div className="border border-stone-line bg-white p-5">
-          <span className="text-[11px] uppercase tracking-[0.16em] text-teal-deep/60">
+        <div className="rounded-2xl border border-stone-line bg-white p-5 shadow-xs">
+          <span className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">
             Unread Notifications
           </span>
-          <p className="mt-1 font-display text-[32px] font-semibold text-sand-dark">
+          <p className="mt-1 font-display text-[32px] font-semibold text-sand">
             {unreadCount}
           </p>
         </div>
       </div>
 
       {feedback && (
-        <div className="flex items-center justify-between border border-[#B8DDD5] bg-[#E6F3F0] px-5 py-3.5 text-[14px] text-[#14594C]">
+        <div className="flex items-center justify-between rounded-xl border border-[#B8DDD5] bg-[#E6F3F0] px-5 py-3.5 text-[14px] text-[#14594C]">
           <span>{feedback}</span>
-          <button type="button" onClick={() => setFeedback(null)} className="text-xs uppercase cursor-pointer">
+          <button type="button" onClick={() => setFeedback(null)} className="text-xs font-semibold uppercase cursor-pointer">
             Dismiss
           </button>
         </div>
       )}
 
       {/* Portal Tab Navigation */}
-      <div className="flex flex-wrap gap-2 border-b border-stone-line">
+      <div className="flex flex-wrap gap-1.5 rounded-2xl border border-stone-line bg-white p-1.5 w-fit max-w-full">
         {(
           [
             { id: 'reservations', label: 'My Reservations', icon: CalendarCheck2 },
@@ -291,13 +291,13 @@ export function GuestPortalClient({
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`inline-flex items-center gap-2 border-b-2 px-5 py-3 font-display text-[13px] font-semibold uppercase tracking-[0.14em] transition cursor-pointer ${
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold transition cursor-pointer ${
                 tab === item.id
-                  ? 'border-sand text-teal-deep'
-                  : 'border-transparent text-teal-deep/60 hover:text-teal-deep'
+                  ? 'bg-teal-deep text-white shadow-xs'
+                  : 'text-teal-deep/65 hover:bg-cream hover:text-teal-deep'
               }`}
             >
-              <Icon className="h-4 w-4 text-sand-dark" />
+              <Icon className="h-4 w-4" />
               {item.label}
             </button>
           );
@@ -317,7 +317,7 @@ export function GuestPortalClient({
           </div>
 
           {reservations.length === 0 ? (
-            <div className="border border-stone-line bg-white p-10 text-center">
+            <div className="rounded-2xl border border-stone-line bg-white p-10 text-center shadow-xs">
               <p className="font-display text-2xl text-teal-deep">No advance reservations yet.</p>
               <p className="mt-1 text-[14px] text-teal-deep/70">
                 Reserve a springfront pavilion or poolside cabana with an exclusive hold.
@@ -334,7 +334,7 @@ export function GuestPortalClient({
                 const showUpload = uploadingResId === res.id;
 
                 return (
-                  <div key={res.id} className="border border-stone-line bg-white p-6">
+                  <div key={res.id} className="rounded-2xl border border-stone-line bg-white p-6 shadow-xs">
                     <div className="flex flex-wrap items-start justify-between gap-4 border-b border-stone-line/70 pb-4">
                       <div>
                         <span className="font-display text-[12px] font-semibold uppercase tracking-[0.18em] text-sand-dark">
@@ -355,7 +355,7 @@ export function GuestPortalClient({
 
                     <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-12 items-center">
                       <div className="md:col-span-3 flex justify-center">
-                        <div className="border border-stone-line p-2.5 bg-canvas/30">
+                        <div className="rounded-xl border border-stone-line p-2.5 bg-canvas/40">
                           <QRCodeSVG value={`tampisaw:reservation:${res.qr_token}`} size={108} />
                         </div>
                       </div>
@@ -406,7 +406,7 @@ export function GuestPortalClient({
                               onClick={() =>
                                 setRequestTarget({ res, type: 'cancellation_requested' })
                               }
-                              className="inline-flex items-center gap-1 border border-[#E8BEBE] px-3.5 py-2 font-display text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#8B2C2C] hover:bg-[#FBEAEA] cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-full border border-[#E8BEBE] px-3.5 py-2 text-[12px] font-semibold text-[#8B2C2C] hover:bg-[#FBEAEA] cursor-pointer"
                             >
                               <XCircle className="h-3.5 w-3.5" /> Cancel
                             </button>
@@ -418,7 +418,7 @@ export function GuestPortalClient({
                     {showUpload && (
                       <form
                         onSubmit={(e) => handleUploadProof(e, res)}
-                        className="mt-5 border-t border-stone-line bg-cream/60 p-5 space-y-4"
+                        className="mt-5 rounded-xl border border-stone-line bg-cream/70 p-5 space-y-4"
                       >
                         <p className="font-display text-[14px] font-semibold uppercase tracking-[0.14em] text-teal-deep">
                           Upload Deposit Proof ({formatPHP(Number(res.deposit_required))} required)
@@ -482,13 +482,13 @@ export function GuestPortalClient({
           </div>
 
           {walkins.length === 0 ? (
-            <div className="border border-stone-line bg-white p-10 text-center text-teal-deep/70">
+            <div className="rounded-2xl border border-stone-line bg-white p-10 text-center text-teal-deep/70 shadow-xs">
               No walk-in pre-registrations submitted under this account.
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               {walkins.map((w) => (
-                <div key={w.id} className="border border-stone-line bg-white p-6 space-y-4">
+                <div key={w.id} className="rounded-2xl border border-stone-line bg-white p-6 shadow-xs space-y-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <span className="font-display text-[12px] font-semibold uppercase tracking-[0.18em] text-sand-dark">
@@ -541,7 +541,7 @@ export function GuestPortalClient({
             Payment Records &amp; System Acknowledgements
           </h2>
 
-          <div className="overflow-x-auto border border-stone-line bg-white">
+          <div className="overflow-x-auto rounded-2xl border border-stone-line bg-white shadow-xs">
             <table className="w-full min-w-[680px] text-left border-collapse">
               <thead>
                 <tr className="border-b border-stone-line bg-canvas/60 text-[11px] uppercase tracking-[0.14em] text-teal-deep/70">
@@ -597,7 +597,7 @@ export function GuestPortalClient({
           </div>
 
           {activeReceipt && (
-            <div className="border border-teal-deep bg-white p-7 space-y-3">
+            <div className="rounded-2xl border border-teal-deep bg-white p-7 shadow-xs space-y-3">
               <div className="flex items-start justify-between border-b border-stone-line pb-3">
                 <div>
                   <p className="font-display text-[12px] font-semibold uppercase tracking-[0.2em] text-sand-dark">
@@ -635,14 +635,14 @@ export function GuestPortalClient({
       {tab === 'notifications' && (
         <div className="space-y-3">
           {notifications.length === 0 ? (
-            <div className="border border-stone-line bg-white p-8 text-center text-teal-deep/65">
+            <div className="rounded-2xl border border-stone-line bg-white p-8 text-center text-teal-deep/65 shadow-xs">
               No notifications yet.
             </div>
           ) : (
             notifications.map((n) => (
               <div
                 key={n.id}
-                className={`flex items-start justify-between gap-4 border p-5 ${
+                className={`flex items-start justify-between gap-4 rounded-2xl border p-5 ${
                   n.is_read ? 'border-stone-line bg-white' : 'border-sand bg-cream'
                 }`}
               >
@@ -670,7 +670,7 @@ export function GuestPortalClient({
 
       {/* TAB 5: PROFILE */}
       {tab === 'profile' && (
-        <form onSubmit={handleSaveProfile} className="max-w-xl border border-stone-line bg-white p-8 space-y-4">
+        <form onSubmit={handleSaveProfile} className="max-w-xl rounded-2xl border border-stone-line bg-white p-8 shadow-xs space-y-4">
           <h2 className="font-display text-[22px] font-semibold uppercase tracking-[0.14em]">
             Guest Profile Details
           </h2>
@@ -726,10 +726,10 @@ export function GuestPortalClient({
 
       {/* Change / Cancellation Request Modal */}
       {requestTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
           <form
             onSubmit={handleSubmitRequest}
-            className="w-full max-w-lg border border-stone-line bg-white p-7 space-y-4"
+            className="w-full max-w-lg rounded-2xl border border-stone-line bg-white p-7 shadow-xl space-y-4"
           >
             <h3 className="font-display text-[22px] font-semibold uppercase tracking-[0.12em] text-teal-deep">
               {requestTarget.type === 'change_requested'

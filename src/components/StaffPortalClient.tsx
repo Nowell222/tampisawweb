@@ -909,70 +909,70 @@ export function StaffPortalClient({
     <div className="space-y-8">
       {/* LIVE OPERATIONS KPI STRIP (Sec. 9.1 & 10.3) */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-6">
-        <div className="border border-stone-line bg-white p-4">
-          <span className="text-[10.5px] uppercase tracking-[0.14em] text-teal-deep/60">
+        <div className="rounded-2xl border border-stone-line bg-white p-4 shadow-xs">
+          <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">
             Live Admitted Guests
           </span>
-          <p className="mt-1 font-display text-[30px] font-bold text-teal-deep">
+          <p className="mt-1 font-display text-[30px] font-semibold text-teal-deep">
             {currentAdmittedGuests}
             <span className="text-[14px] font-normal text-teal-deep/55">
               /{settings.max_pool_capacity}
             </span>
           </p>
-          <div className="mt-1.5 h-1.5 w-full bg-canvas">
+          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-canvas">
             <div
-              className={`h-full ${poolCapPct >= 85 ? 'bg-[#8B2C2C]' : 'bg-teal-booking'}`}
+              className={`h-full rounded-full ${poolCapPct >= 85 ? 'bg-[#8B2C2C]' : 'bg-teal-booking'}`}
               style={{ width: `${poolCapPct}%` }}
             />
           </div>
         </div>
 
-        <div className="border border-stone-line bg-white p-4">
-          <span className="text-[10.5px] uppercase tracking-[0.14em] text-teal-deep/60">
+        <div className="rounded-2xl border border-stone-line bg-white p-4 shadow-xs">
+          <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">
             Expected Today
           </span>
-          <p className="mt-1 font-display text-[30px] font-bold text-teal-deep">
+          <p className="mt-1 font-display text-[30px] font-semibold text-teal-deep">
             {expectedConfirmedGuestsToday}
           </p>
           <p className="text-[11px] text-teal-deep/60">Confirmed arrivals</p>
         </div>
 
-        <div className="border border-stone-line bg-white p-4">
-          <span className="text-[10.5px] uppercase tracking-[0.14em] text-teal-deep/60">
+        <div className="rounded-2xl border border-stone-line bg-white p-4 shadow-xs">
+          <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">
             Walk-In Queue
           </span>
-          <p className="mt-1 font-display text-[30px] font-bold text-sand-dark">
+          <p className="mt-1 font-display text-[30px] font-semibold text-sand">
             {queueWaitingCount}
           </p>
           <p className="text-[11px] text-teal-deep/60">Groups awaiting desk</p>
         </div>
 
-        <div className="border border-stone-line bg-white p-4">
-          <span className="text-[10.5px] uppercase tracking-[0.14em] text-teal-deep/60">
+        <div className="rounded-2xl border border-stone-line bg-white p-4 shadow-xs">
+          <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">
             Proofs to Verify
           </span>
-          <p className="mt-1 font-display text-[30px] font-bold text-teal-booking">
+          <p className="mt-1 font-display text-[30px] font-semibold text-teal-booking">
             {pendingProofsCount}
           </p>
           <p className="text-[11px] text-teal-deep/60">Manual deposits</p>
         </div>
 
-        <div className="border border-stone-line bg-white p-4">
-          <span className="text-[10.5px] uppercase tracking-[0.14em] text-teal-deep/60">
+        <div className="rounded-2xl border border-stone-line bg-white p-4 shadow-xs">
+          <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">
             Available Cottages
           </span>
-          <p className="mt-1 font-display text-[30px] font-bold text-[#14594C]">
+          <p className="mt-1 font-display text-[30px] font-semibold text-[#14594C]">
             {availableCottagesCount}
             <span className="text-[14px] font-normal text-teal-deep/55">/{cottages.length}</span>
           </p>
           <p className="text-[11px] text-teal-deep/60">Ready for guests</p>
         </div>
 
-        <div className="border border-stone-line bg-white p-4">
-          <span className="text-[10.5px] uppercase tracking-[0.14em] text-teal-deep/60">
+        <div className="rounded-2xl border border-stone-line bg-white p-4 shadow-xs">
+          <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">
             Cashier Shift
           </span>
-          <p className="mt-1 font-display text-[22px] font-bold text-teal-deep">
+          <p className="mt-1 font-display text-[22px] font-semibold text-teal-deep">
             {activeShift ? 'OPEN' : 'CLOSED'}
           </p>
           <p className="text-[11px] text-teal-deep/60">
@@ -983,7 +983,7 @@ export function StaffPortalClient({
 
       {/* Capacity Warning Alert (Sec. 10.4) */}
       {poolCapPct >= 80 && (
-        <div className="flex items-center gap-3 border border-[#E8BEBE] bg-[#FBEAEA] px-5 py-3.5 text-[13.5px] text-[#8B2C2C]">
+        <div className="flex items-center gap-3 rounded-xl border border-[#E8BEBE] bg-[#FBEAEA] px-5 py-3.5 text-[13.5px] text-[#8B2C2C]">
           <AlertTriangle className="h-5 w-5 shrink-0" />
           <span>
             <strong>Pool Capacity Alert ({poolCapPct}%):</strong> {currentAdmittedGuests} guests
@@ -994,21 +994,21 @@ export function StaffPortalClient({
 
       {bannerMsg && (
         <div
-          className={`flex items-center justify-between border px-5 py-3.5 text-[13.5px] ${
+          className={`flex items-center justify-between rounded-xl border px-5 py-3.5 text-[13.5px] ${
             bannerMsg.type === 'ok'
               ? 'border-[#B8DDD5] bg-[#E6F3F0] text-[#14594C]'
               : 'border-[#E8BEBE] bg-[#FBEAEA] text-[#8B2C2C]'
           }`}
         >
           <span>{bannerMsg.text}</span>
-          <button type="button" onClick={() => setBannerMsg(null)} className="text-xs uppercase cursor-pointer">
+          <button type="button" onClick={() => setBannerMsg(null)} className="text-xs font-semibold uppercase cursor-pointer">
             Dismiss
           </button>
         </div>
       )}
 
       {/* Search & Quick Action Bar */}
-      <div className="flex flex-col gap-3 border border-stone-line bg-white p-4 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-3 rounded-2xl border border-stone-line bg-white p-4 shadow-xs md:flex-row md:items-center md:justify-between">
         <div className="relative flex-1 max-w-xl">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-teal-deep/50" />
           <input
@@ -1039,7 +1039,7 @@ export function StaffPortalClient({
       </div>
 
       {/* Staff Workspace Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-stone-line">
+      <div className="flex flex-wrap gap-1.5 rounded-2xl border border-stone-line bg-white p-1.5 w-fit max-w-full">
         {(
           [
             { id: 'queue', label: `Reception Queue (${queueWaitingCount})`, icon: ClipboardList },
@@ -1054,13 +1054,13 @@ export function StaffPortalClient({
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`inline-flex items-center gap-2 border-b-2 px-5 py-3 font-display text-[13px] font-semibold uppercase tracking-[0.14em] transition cursor-pointer ${
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-[12.5px] font-semibold transition cursor-pointer ${
                 tab === item.id
-                  ? 'border-sand text-teal-deep'
-                  : 'border-transparent text-teal-deep/60 hover:text-teal-deep'
+                  ? 'bg-teal-deep text-white shadow-xs'
+                  : 'text-teal-deep/65 hover:bg-cream hover:text-teal-deep'
               }`}
             >
-              <Icon className="h-4 w-4 text-sand-dark" />
+              <Icon className="h-4 w-4" />
               {item.label}
             </button>
           );
@@ -1071,7 +1071,7 @@ export function StaffPortalClient({
       {/* TAB 1: RECEPTION WALK-IN QUEUE                                 */}
       {/* ============================================================== */}
       {tab === 'queue' && (
-        <div className="overflow-x-auto border border-stone-line bg-white">
+        <div className="overflow-x-auto rounded-2xl border border-stone-line bg-white shadow-xs">
           <table className="w-full min-w-[820px] text-left border-collapse">
             <thead>
               <tr className="border-b border-stone-line bg-canvas/60 text-[11px] uppercase tracking-[0.14em] text-teal-deep/70">
@@ -1160,7 +1160,7 @@ export function StaffPortalClient({
       {tab === 'reservations' && (
         <div className="space-y-4">
           {filteredReservations.length === 0 ? (
-            <div className="border border-stone-line bg-white p-8 text-center text-teal-deep/65">
+            <div className="rounded-2xl border border-stone-line bg-white p-8 text-center text-teal-deep/65 shadow-xs">
               No reservations found.
             </div>
           ) : (
@@ -1172,7 +1172,7 @@ export function StaffPortalClient({
               );
 
               return (
-                <div key={res.id} className="border border-stone-line bg-white p-6 space-y-4">
+                <div key={res.id} className="rounded-2xl border border-stone-line bg-white p-6 shadow-xs space-y-4">
                   <div className="flex flex-wrap items-start justify-between gap-4 border-b border-stone-line/70 pb-3">
                     <div>
                       <span className="font-display text-[12px] font-semibold uppercase tracking-[0.16em] text-sand-dark">
@@ -1225,7 +1225,7 @@ export function StaffPortalClient({
                           type="button"
                           disabled={busy}
                           onClick={() => handleApproveCancellation(res)}
-                          className="inline-flex items-center gap-1 border border-[#E8BEBE] px-3.5 py-2 font-display text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#8B2C2C] hover:bg-[#FBEAEA] cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-full border border-[#E8BEBE] px-3.5 py-2 text-[12px] font-semibold text-[#8B2C2C] hover:bg-[#FBEAEA] cursor-pointer"
                         >
                           <XCircle className="h-3.5 w-3.5" /> Cancel &amp; Release
                         </button>
@@ -1235,7 +1235,7 @@ export function StaffPortalClient({
 
                   {/* Manual Payment Proof Verification Tray (Sec. 11.3) */}
                   {pendingPay && (
-                    <div className="border border-[#BDD3E3] bg-[#E8F0F6]/60 p-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                    <div className="rounded-xl border border-[#BDD3E3] bg-[#E8F0F6]/60 p-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                       <div className="text-[13.5px]">
                         <p className="font-semibold text-teal-deep">
                           Payment Proof Awaiting Verification: {formatPHP(Number(pendingPay.amount))}{' '}
@@ -1267,7 +1267,7 @@ export function StaffPortalClient({
                           type="button"
                           disabled={busy}
                           onClick={() => handleVerifyReservationPayment(res, pendingPay, false)}
-                          className="border border-[#E8BEBE] bg-white px-3.5 py-1.5 font-display text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#8B2C2C] hover:bg-[#FBEAEA] cursor-pointer"
+                          className="rounded-full border border-[#E8BEBE] bg-white px-3.5 py-1.5 text-[11.5px] font-semibold text-[#8B2C2C] hover:bg-[#FBEAEA] cursor-pointer"
                         >
                           Reject
                         </button>
@@ -1276,7 +1276,7 @@ export function StaffPortalClient({
                   )}
 
                   {(res.change_request_note || res.cancellation_reason) && (
-                    <div className="border border-[#E7CFA1] bg-[#FBF3E4] p-3 text-[13px] text-[#7D5211]">
+                    <div className="rounded-xl border border-[#E7CFA1] bg-[#FBF3E4] p-3 text-[13px] text-[#7D5211]">
                       <strong>Guest Request Note:</strong>{' '}
                       {res.change_request_note || res.cancellation_reason}
                     </div>
@@ -1294,10 +1294,10 @@ export function StaffPortalClient({
       {tab === 'occupancy' && (
         <div className="space-y-8">
           <div>
-            <h2 className="font-display text-[22px] font-semibold uppercase tracking-[0.14em] mb-4">
+            <h2 className="font-display text-[22px] font-semibold mb-4">
               Currently Admitted Groups ({activeVisits.length})
             </h2>
-            <div className="overflow-x-auto border border-stone-line bg-white">
+            <div className="overflow-x-auto rounded-2xl border border-stone-line bg-white shadow-xs">
               <table className="w-full min-w-[740px] text-left border-collapse">
                 <thead>
                   <tr className="border-b border-stone-line bg-canvas/60 text-[11px] uppercase tracking-[0.14em] text-teal-deep/70">
@@ -1361,12 +1361,12 @@ export function StaffPortalClient({
 
           {/* Cottage Turnover & Cleaning Status Board */}
           <div>
-            <h2 className="font-display text-[22px] font-semibold uppercase tracking-[0.14em] mb-4">
+            <h2 className="font-display text-[22px] font-semibold mb-4">
               Live Cottage Turnover Board
             </h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {cottages.map((c) => (
-                <div key={c.id} className="border border-stone-line bg-white p-5 space-y-3">
+                <div key={c.id} className="rounded-2xl border border-stone-line bg-white p-5 shadow-xs space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <span className="text-[11px] font-display font-semibold uppercase tracking-[0.16em] text-sand-dark">
@@ -1404,7 +1404,7 @@ export function StaffPortalClient({
                       <button
                         type="button"
                         onClick={() => handleUpdateCottageStatus(c, 'maintenance')}
-                        className="border border-[#E8BEBE] px-2.5 py-1.5 font-display text-[11px] font-semibold uppercase tracking-[0.1em] text-[#8B2C2C] hover:bg-[#FBEAEA] cursor-pointer"
+                        className="rounded-full border border-[#E8BEBE] px-2.5 py-1.5 text-[11px] font-semibold text-[#8B2C2C] hover:bg-[#FBEAEA] cursor-pointer"
                       >
                         Maint.
                       </button>
@@ -1422,8 +1422,8 @@ export function StaffPortalClient({
       {/* ============================================================== */}
       {tab === 'cashier' && (
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-5 border border-stone-line bg-white p-6 space-y-5">
-            <h2 className="font-display text-[22px] font-semibold uppercase tracking-[0.14em]">
+          <div className="lg:col-span-5 rounded-2xl border border-stone-line bg-white p-6 shadow-xs space-y-5">
+            <h2 className="font-display text-[22px] font-semibold">
               Cashier Shift Control
             </h2>
 
@@ -1452,7 +1452,7 @@ export function StaffPortalClient({
               </form>
             ) : (
               <form onSubmit={handleCloseShift} className="space-y-4">
-                <div className="border border-[#B8DDD5] bg-[#E6F3F0] p-4 text-[13.5px] text-[#14594C] space-y-1">
+                <div className="rounded-xl border border-[#B8DDD5] bg-[#E6F3F0] p-4 text-[13.5px] text-[#14594C] space-y-1">
                   <p className="font-semibold">Shift Active since {new Date(activeShift.opened_at).toLocaleTimeString()}</p>
                   <p>Opening Cash Float: {formatPHP(Number(activeShift.opening_cash))}</p>
                   <p>Cash Collected: {formatPHP(shiftCashTotal)}</p>
@@ -1495,8 +1495,8 @@ export function StaffPortalClient({
             )}
           </div>
 
-          <div className="lg:col-span-7 border border-stone-line bg-white p-6 space-y-4">
-            <h2 className="font-display text-[22px] font-semibold uppercase tracking-[0.14em]">
+          <div className="lg:col-span-7 rounded-2xl border border-stone-line bg-white p-6 shadow-xs space-y-4">
+            <h2 className="font-display text-[22px] font-semibold">
               Issued System Payment Acknowledgements
             </h2>
             <div className="divide-y divide-stone-line/70">
@@ -1530,10 +1530,10 @@ export function StaffPortalClient({
       {/* MODAL 1: WALK-IN VERIFICATION & CASHIER SETTLEMENT (Sec. 9.4)  */}
       {/* ============================================================== */}
       {verifyTarget && verifyPricing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 overflow-y-auto backdrop-blur-xs">
           <form
             onSubmit={handleCompleteWalkinAdmission}
-            className="w-full max-w-2xl border border-stone-line bg-white p-7 space-y-5 my-8"
+            className="w-full max-w-2xl rounded-2xl border border-stone-line bg-white p-7 shadow-xl space-y-5 my-8"
           >
             <div className="flex items-start justify-between border-b border-stone-line pb-3">
               <div>
@@ -1689,7 +1689,7 @@ export function StaffPortalClient({
             </div>
 
             {/* Live Recalculated Total */}
-            <div className="border border-teal-deep bg-canvas/50 p-4 space-y-1 text-[13.5px]">
+            <div className="rounded-xl border border-teal-deep bg-canvas/50 p-4 space-y-1 text-[13.5px]">
               <div className="flex justify-between">
                 <span>Admission ({verifyPricing.totalGuests} guests · {verifyPricing.seasonLabel})</span>
                 <span>{formatPHP(verifyPricing.admissionSubtotal)}</span>
@@ -1724,12 +1724,12 @@ export function StaffPortalClient({
       {/* MODAL 2: MANUAL WALK-IN COUNTER FALLBACK (Sec. 5.6)            */}
       {/* ============================================================== */}
       {manualOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
           <form
             onSubmit={handleManualWalkin}
-            className="w-full max-w-lg border border-stone-line bg-white p-7 space-y-4"
+            className="w-full max-w-lg rounded-2xl border border-stone-line bg-white p-7 shadow-xl space-y-4"
           >
-            <h3 className="font-display text-[24px] font-semibold uppercase tracking-[0.12em]">
+            <h3 className="font-display text-[24px] font-semibold">
               Manual Counter Walk-In Registration
             </h3>
             <p className="text-[13px] text-teal-deep/70">
@@ -1819,9 +1819,9 @@ export function StaffPortalClient({
       {/* MODAL 3: CHECK-OUT & COTTAGE TURNOVER                          */}
       {/* ============================================================== */}
       {checkoutTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
-          <form onSubmit={handleCheckoutVisit} className="w-full max-w-md border border-stone-line bg-white p-7 space-y-4">
-            <h3 className="font-display text-[22px] font-semibold uppercase tracking-[0.12em]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
+          <form onSubmit={handleCheckoutVisit} className="w-full max-w-md rounded-2xl border border-stone-line bg-white p-7 shadow-xl space-y-4">
+            <h3 className="font-display text-[22px] font-semibold">
               Check Out Group ({checkoutTarget.visit_ref})
             </h3>
             <p className="text-[13.5px] text-teal-deep/75">
@@ -1868,30 +1868,30 @@ export function StaffPortalClient({
 
       {/* MODAL 4: PROOF PREVIEW */}
       {proofPreviewUrl && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4">
-          <div className="max-w-xl w-full border border-stone-line bg-white p-6 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs">
+          <div className="max-w-xl w-full rounded-2xl border border-stone-line bg-white p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-[18px] font-semibold uppercase tracking-[0.14em]">
+              <h3 className="font-display text-[20px] font-semibold">
                 Uploaded Payment Proof
               </h3>
               <button
                 type="button"
                 onClick={() => setProofPreviewUrl(null)}
-                className="text-xs uppercase text-teal-deep/70 cursor-pointer"
+                className="text-xs font-semibold uppercase text-teal-deep/70 cursor-pointer"
               >
                 Close
               </button>
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={proofPreviewUrl} alt="Guest payment proof" className="max-h-[70vh] w-full object-contain border border-stone-line" />
+            <img src={proofPreviewUrl} alt="Guest payment proof" className="max-h-[70vh] w-full rounded-xl object-contain border border-stone-line" />
           </div>
         </div>
       )}
 
       {/* MODAL 5: PRINTABLE SYSTEM PAYMENT ACKNOWLEDGEMENT */}
       {printReceipt && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="max-w-lg w-full border border-teal-deep bg-white p-7 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <div className="max-w-lg w-full rounded-2xl border border-teal-deep bg-white p-7 shadow-xl space-y-4">
             <div className="border-b border-stone-line pb-3 text-center">
               <p className="font-display text-[11px] font-semibold uppercase tracking-[0.22em] text-sand-dark">
                 System Payment Acknowledgement · Non-BIR Reference

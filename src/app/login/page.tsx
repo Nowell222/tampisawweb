@@ -21,10 +21,10 @@ export default async function LoginPage({
     <div className="min-h-screen bg-canvas text-teal-deep">
       <SiteHeader settings={data.settings} profile={profile} />
 
-      <main className="pt-[114px] pb-20">
+      <main className="pt-[76px] pb-20">
         <div className="mx-auto max-w-[1140px] px-6 py-12 lg:px-10">
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 items-stretch">
-            <div className="relative hidden lg:flex lg:col-span-6 flex-col justify-end overflow-hidden bg-teal-deep p-10 text-white">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 items-stretch">
+            <div className="relative hidden lg:flex lg:col-span-6 flex-col justify-end overflow-hidden rounded-3xl bg-teal-deep p-10 text-white shadow-md">
               <Image
                 src="/images/springfront-pavilion.jpg"
                 alt="Tampisaw Springfront Pavilion"
@@ -33,11 +33,11 @@ export default async function LoginPage({
                 className="object-cover opacity-55"
               />
               <div className="relative z-10">
-                <p className="font-display text-[12px] font-semibold uppercase tracking-[0.26em] text-sand">
+                <p className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-emerald-300">
                   {data.settings.resort_name}
                 </p>
-                <h1 className="mt-2 font-display text-[38px] font-bold uppercase leading-tight tracking-[0.12em]">
-                  Guest &amp; Staff Sanctuary Portal
+                <h1 className="mt-2 font-display text-[36px] font-semibold leading-tight">
+                  Guest &amp; Staff Portal
                 </h1>
                 <p className="mt-3 text-[14.5px] text-white/85">
                   Manage advance cottage reservations, upload payment proofs, track your live walk-in

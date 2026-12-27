@@ -24,12 +24,12 @@ export default async function AdminPortalPage() {
     return (
       <div className="min-h-screen bg-canvas text-teal-deep">
         <SiteHeader settings={data.settings} profile={profile} />
-        <main className="mx-auto max-w-xl px-6 pt-[160px] pb-24 text-center">
-          <div className="border border-stone-line bg-white p-10 space-y-4">
-            <p className="font-display text-[12px] font-semibold uppercase tracking-[0.22em] text-sand-dark">
+        <main className="mx-auto max-w-xl px-6 pt-[120px] pb-24 text-center">
+          <div className="rounded-2xl border border-stone-line bg-white p-10 shadow-xs space-y-4">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-teal-booking">
               Administrator Access Only
             </p>
-            <h1 className="font-display text-[32px] font-semibold uppercase text-teal-deep">
+            <h1 className="font-display text-[30px] font-semibold leading-tight text-teal-deep">
               Manager Permissions Required
             </h1>
             <p className="text-[14.5px] text-teal-deep/75">
@@ -68,20 +68,20 @@ export default async function AdminPortalPage() {
     <div className="min-h-screen bg-canvas text-teal-deep">
       <SiteHeader settings={data.settings} profile={profile} />
 
-      <main className="pt-[114px] pb-20">
+      <main className="pt-[76px] pb-20">
         <section className="no-print border-b border-stone-line bg-teal-deep py-10 text-white">
           <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-4 px-6 lg:px-10">
             <div>
-              <p className="font-display text-[12px] font-semibold uppercase tracking-[0.26em] text-sand">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-emerald-300">
                 Resort Administration &amp; Governance
               </p>
-              <h1 className="mt-1 font-display text-[34px] font-bold uppercase tracking-[0.12em]">
+              <h1 className="mt-1 font-display text-[32px] font-semibold leading-tight">
                 Manager Configuration &amp; Analytics
               </h1>
             </div>
             <div className="text-right text-[13px] text-white/80">
               <p className="font-medium text-white">{profile.full_name || profile.email}</p>
-              <p className="uppercase tracking-[0.14em] text-[11px] text-sand">Role: Manager / Admin</p>
+              <p className="uppercase tracking-[0.1em] text-[11px] text-emerald-300">Role: Manager / Admin</p>
             </div>
           </div>
         </section>

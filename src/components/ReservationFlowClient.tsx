@@ -90,31 +90,20 @@ export function ReservationFlowClient({
     return base;
   });
 
-  // Grouped category active pill state (Exact Banyan Tree SynXis grouped variant pill UX!)
-  const cottageGroups = useMemo(() => {
-    const map = new Map<string, Cottage[]>();
-    for (const c of cottages) {
-      if (!c.reservation_eligible) continue;
-      const list = map.get(c.category) ?? [];
-      list.push(c);
-      map.set(c.category, list);
-    }
-    return Array.from(map.entries());
-  }, [cottages]);
-
-  const [activePillByCategory, setActivePillByCategory] = useState<Record<string, number>>(() => {
-    const init: Record<string, number> = {};
-    for (const [cat, list] of cottageGroups) {
-      const preselected = list.find((c) => c.id === initialCottageId);
-      init[cat] = preselected?.id ?? list[0]?.id;
-    }
-    return init;
-  });
-
+  // Category filter pill state (clean individual selectable cards)
+  const eligibleCottages = useMemo(
+    () => cottages.filter((c) => c.reservation_eligible),
+    [cottages]
+  );
+  const cottageCategories = useMemo(
+    () => ['All', ...Array.from(new Set(eligibleCottages.map((c) => c.category)))],
+    [eligibleCottages]
+  );
+  const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedCottageId, setSelectedCottageId] = useState<number | null>(initialCottageId);
   const [expandedSessionsFor, setExpandedSessionsFor] = useState<Record<number, boolean>>({});
 
-  // Multi-facet Filter Drawer (Banyan SynXis 9-facet pattern adapted to resort)
+  // Multi-facet Filter Drawer
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sortBy, setSortBy] = useState<'lowest' | 'highest' | 'capacity'>('lowest');
   const [filterZone, setFilterZone] = useState<string>('All');
@@ -125,7 +114,7 @@ export function ReservationFlowClient({
   const [availability, setAvailability] = useState<Record<number, CottageAvailabilityRow>>({});
   const [loadingAvail, setLoadingAvail] = useState(false);
 
-  // Cart expandable disclosures
+  // Summary expandable disclosures
   const [showAdmissionDetails, setShowAdmissionDetails] = useState(true);
 
   // Step 2: Guest Details & Hold Submission
@@ -241,42 +230,43 @@ export function ReservationFlowClient({
     return Number(rule?.amount ?? 0);
   }
 
-  const filteredGroups = useMemo(() => {
-    const groups = cottageGroups
-      .map(([catName, list]) => {
-        const passing = list.filter((c) => {
-          if (filterZone !== 'All' && c.zone !== filterZone) return false;
-          if (filterAmenities.length > 0 && !filterAmenities.every((a) => c.amenities.includes(a))) {
-            return false;
-          }
-          if (onlyAvailable && availability[c.id] && !availability[c.id].is_available) return false;
-          return true;
-        });
-        return [catName, passing] as [string, Cottage[]];
-      })
-      .filter(([, list]) => list.length > 0);
+  const filteredCottages = useMemo(() => {
+    const activeSeason = resolveSeasonForDate(visitDate, specialDates).seasonType;
+    const list = eligibleCottages.filter((c) => {
+      if (selectedCategory !== 'All' && c.category !== selectedCategory) return false;
+      if (filterZone !== 'All' && c.zone !== filterZone) return false;
+      if (filterAmenities.length > 0 && !filterAmenities.every((a) => c.amenities.includes(a))) {
+        return false;
+      }
+      if (onlyAvailable && availability[c.id] && !availability[c.id].is_available) return false;
+      return true;
+    });
 
-    groups.sort((a, b) => {
-      const activeA = a[1].find((c) => c.id === activePillByCategory[a[0]]) ?? a[1][0];
-      const activeB = b[1].find((c) => c.id === activePillByCategory[b[0]]) ?? b[1][0];
-      if (sortBy === 'capacity') return activeB.max_capacity - activeA.max_capacity;
-      const pA = getCottagePrice(activeA.id);
-      const pB = getCottagePrice(activeB.id);
+    const getRate = (id: number) => {
+      const rule = findApplicableCottageRate(id, sessionId, visitDate, activeSeason, cottageRules);
+      return Number(rule?.amount ?? 0);
+    };
+
+    list.sort((a, b) => {
+      if (sortBy === 'capacity') return b.max_capacity - a.max_capacity;
+      const pA = getRate(a.id);
+      const pB = getRate(b.id);
       return sortBy === 'lowest' ? pA - pB : pB - pA;
     });
 
-    return groups;
+    return list;
   }, [
-    cottageGroups,
+    eligibleCottages,
+    selectedCategory,
     filterZone,
     filterAmenities,
     onlyAvailable,
     availability,
     sortBy,
-    activePillByCategory,
     sessionId,
     visitDate,
-    seasonType,
+    specialDates,
+    cottageRules,
   ]);
 
   async function handleCreateHold(e: React.FormEvent) {
@@ -394,14 +384,14 @@ export function ReservationFlowClient({
   const ss = String(secondsLeft % 60).padStart(2, '0');
 
   return (
-    <div className="space-y-8">
-      {/* Editable Top Search Strip (Exact Banyan SynXis Booking Engine Top Strip) */}
+    <div className="space-y-7">
+      {/* Editable Top Search Card */}
       {step < 3 && (
-        <div className="border border-stone-line bg-white p-5">
+        <div className="rounded-2xl border border-stone-line bg-white p-5 sm:p-6 shadow-xs">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-12 items-end">
             <div className="md:col-span-3">
-              <label className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-teal-deep/65 mb-1">
-                <Calendar className="h-3.5 w-3.5 text-sand-dark" /> Visit Date
+              <label className="flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75 mb-1.5">
+                <Calendar className="h-3.5 w-3.5 text-teal-booking" /> Visit Date
               </label>
               <input
                 type="date"
@@ -413,8 +403,8 @@ export function ReservationFlowClient({
             </div>
 
             <div className="md:col-span-4">
-              <label className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-teal-deep/65 mb-1">
-                <Clock className="h-3.5 w-3.5 text-sand-dark" /> Time Session
+              <label className="flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75 mb-1.5">
+                <Clock className="h-3.5 w-3.5 text-teal-booking" /> Time Session
               </label>
               <select
                 value={sessionId}
@@ -430,20 +420,20 @@ export function ReservationFlowClient({
             </div>
 
             <div className="md:col-span-5">
-              <span className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-teal-deep/65 mb-1">
-                <Users className="h-3.5 w-3.5 text-sand-dark" /> Guest Categories ({pricing.totalGuests} total · {pricing.capacityHeadcount} capacity)
+              <span className="flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75 mb-1.5">
+                <Users className="h-3.5 w-3.5 text-teal-booking" /> Guests ({pricing.totalGuests} total · {pricing.capacityHeadcount} capacity)
               </span>
               <div className="flex flex-wrap gap-2">
                 {categories.map((cat) => (
                   <div
                     key={cat.id}
-                    className="inline-flex items-center gap-1.5 border border-stone-line bg-canvas/50 px-2.5 py-1.5 text-[12.5px]"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-stone-line bg-canvas/60 px-2.5 py-1.5 text-[12.5px]"
                   >
                     <span className="font-medium text-teal-deep">{cat.name.split(' ')[0]}</span>
                     <button
                       type="button"
                       onClick={() => adjustCount(cat.code, -1)}
-                      className="flex h-5 w-5 items-center justify-center border border-stone-line bg-white hover:border-teal-deep cursor-pointer"
+                      className="flex h-6 w-6 items-center justify-center rounded-lg border border-stone-line bg-white hover:border-teal-booking cursor-pointer"
                     >
                       <Minus className="h-3 w-3" />
                     </button>
@@ -451,7 +441,7 @@ export function ReservationFlowClient({
                     <button
                       type="button"
                       onClick={() => adjustCount(cat.code, 1)}
-                      className="flex h-5 w-5 items-center justify-center border border-stone-line bg-white hover:border-teal-deep cursor-pointer"
+                      className="flex h-6 w-6 items-center justify-center rounded-lg border border-stone-line bg-white hover:border-teal-booking cursor-pointer"
                     >
                       <Plus className="h-3 w-3" />
                     </button>
@@ -474,56 +464,71 @@ export function ReservationFlowClient({
         </div>
       )}
 
-      {/* Step Progression Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-stone-line pb-4">
-        <div className="flex flex-wrap items-center gap-6">
-          {(
-            [
-              { n: 1, label: '01 · Select a Cottage' },
-              { n: 2, label: '02 · Review & Hold' },
-              { n: 3, label: '03 · Deposit & Pass' },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.n}
-              type="button"
-              disabled={item.n === 3 || (item.n > 1 && !selectedCottageId) || step === 3}
-              onClick={() => setStep(item.n)}
-              className={`font-display text-[13.5px] font-semibold uppercase tracking-[0.16em] transition cursor-pointer disabled:cursor-default ${
-                step === item.n
-                  ? 'text-bronze underline underline-offset-8 decoration-sand decoration-2'
-                  : step > item.n
-                    ? 'text-teal-booking'
-                    : 'text-teal-deep/40'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+      {/* Visual 3-Step Numbered Pill Stepper */}
+      <div className="flex flex-wrap items-center gap-2.5">
+        {(
+          [
+            { n: 1, label: 'Select Cottage' },
+            { n: 2, label: 'Review & Hold' },
+            { n: 3, label: 'Deposit & Pass' },
+          ] as const
+        ).map((item, idx) => {
+          const isCurrent = step === item.n;
+          const isCompleted = step > item.n;
+          return (
+            <div key={item.n} className="flex items-center gap-2.5">
+              <button
+                type="button"
+                disabled={item.n === 3 || (item.n > 1 && !selectedCottageId) || step === 3}
+                onClick={() => setStep(item.n)}
+                className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[13px] font-semibold transition cursor-pointer disabled:cursor-default ${
+                  isCurrent
+                    ? 'border-teal-deep bg-teal-deep text-white shadow-xs'
+                    : isCompleted
+                      ? 'border-teal-booking/40 bg-cream text-teal-booking'
+                      : 'border-stone-line bg-white text-teal-deep/45'
+                }`}
+              >
+                <span
+                  className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${
+                    isCurrent
+                      ? 'bg-sand text-white'
+                      : isCompleted
+                        ? 'bg-teal-booking text-white'
+                        : 'bg-canvas text-teal-deep/50'
+                  }`}
+                >
+                  {isCompleted ? <Check className="h-3 w-3" /> : item.n}
+                </span>
+                <span>{item.label}</span>
+              </button>
+              {idx < 2 && <span className="hidden sm:block h-px w-6 bg-stone-line" />}
+            </div>
+          );
+        })}
       </div>
 
-      {/* Main Split: Left 8 cols (Flow) + Right 4 cols (Persistent Live Cart) */}
+      {/* Main Split: Left 8 cols (Flow) + Right 4 cols (Persistent Booking Summary) */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 items-start">
         <div className={step === 3 ? 'lg:col-span-12' : 'lg:col-span-8 space-y-6'}>
           {/* ============================================================== */}
-          {/* STEP 1: SELECT A COTTAGE (Banyan SynXis Grouped Variant Pills) */}
+          {/* STEP 1: SELECT A COTTAGE (Clean Category Pills + Cottage Cards)*/}
           {/* ============================================================== */}
           {step === 1 && (
             <>
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <h2 className="font-display text-[28px] font-bold uppercase tracking-[0.12em] text-bronze">
+                  <h2 className="font-display text-[28px] font-semibold text-teal-deep">
                     Select a Cottage
                   </h2>
                   <p className="text-[13.5px] text-teal-deep/70">
                     {loadingAvail
                       ? 'Verifying live cottage availability...'
-                      : 'Switch layouts inside each category using the pills below.'}
+                      : `Showing ${filteredCottages.length} cottage(s) eligible for advance booking.`}
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as 'lowest' | 'highest' | 'capacity')}
@@ -537,20 +542,38 @@ export function ReservationFlowClient({
                   <button
                     type="button"
                     onClick={() => setFiltersOpen((v) => !v)}
-                    className="inline-flex items-center gap-2 border border-stone-line bg-white px-4 py-2 font-display text-[12.5px] font-semibold uppercase tracking-[0.14em] text-teal-deep hover:border-teal-deep cursor-pointer"
+                    className="inline-flex items-center gap-2 rounded-full border border-stone-line bg-white px-4 py-2 text-[13px] font-semibold text-teal-deep hover:border-teal-booking cursor-pointer"
                   >
-                    <Filter className="h-3.5 w-3.5 text-sand-dark" />
+                    <Filter className="h-3.5 w-3.5 text-teal-booking" />
                     Filters {filterAmenities.length > 0 || filterZone !== 'All' || onlyAvailable ? '•' : ''}
                   </button>
                 </div>
               </div>
 
+              {/* Horizontal Rounded Category Filter Pills */}
+              <div className="flex flex-wrap gap-2">
+                {cottageCategories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`rounded-full border px-4 py-1.5 text-[12.5px] font-semibold transition cursor-pointer ${
+                      selectedCategory === cat
+                        ? 'border-sand bg-sand text-white shadow-xs'
+                        : 'border-stone-line bg-white text-teal-deep hover:border-teal-booking'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+
               {/* Multi-Facet Filter Drawer */}
               {filtersOpen && (
-                <div className="border border-stone-line bg-white p-6 space-y-4">
+                <div className="rounded-2xl border border-stone-line bg-white p-6 shadow-xs space-y-4">
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="block text-[11px] uppercase tracking-[0.14em] text-teal-deep/65 mb-1">
+                      <label className="block text-[12px] font-semibold text-teal-deep/75 mb-1.5">
                         Resort Zone
                       </label>
                       <select
@@ -566,12 +589,12 @@ export function ReservationFlowClient({
                       </select>
                     </div>
                     <div className="flex items-end">
-                      <label className="flex items-center gap-2.5 border border-stone-line px-4 py-2.5 text-[13.5px] w-full cursor-pointer">
+                      <label className="flex items-center gap-2.5 rounded-xl border border-stone-line px-4 py-2.5 text-[13.5px] w-full cursor-pointer hover:border-teal-booking">
                         <input
                           type="checkbox"
                           checked={onlyAvailable}
                           onChange={(e) => setOnlyAvailable(e.target.checked)}
-                          className="accent-teal-deep"
+                          className="accent-teal-booking h-4 w-4"
                         />
                         <span>Available cottages only</span>
                       </label>
@@ -579,7 +602,7 @@ export function ReservationFlowClient({
                   </div>
 
                   <div>
-                    <span className="block text-[11px] uppercase tracking-[0.14em] text-teal-deep/65 mb-2">
+                    <span className="block text-[12px] font-semibold text-teal-deep/75 mb-2">
                       Features &amp; Amenities
                     </span>
                     <div className="flex flex-wrap gap-2">
@@ -594,10 +617,10 @@ export function ReservationFlowClient({
                                 prev.includes(am) ? prev.filter((x) => x !== am) : [...prev, am]
                               )
                             }
-                            className={`border px-3 py-1 text-[12px] cursor-pointer ${
+                            className={`rounded-full border px-3 py-1 text-[12px] font-medium cursor-pointer ${
                               active
                                 ? 'border-teal-deep bg-teal-deep text-white'
-                                : 'border-stone-line bg-canvas/50 text-teal-deep'
+                                : 'border-stone-line bg-canvas/50 text-teal-deep hover:border-teal-booking'
                             }`}
                           >
                             {am}
@@ -609,227 +632,212 @@ export function ReservationFlowClient({
                 </div>
               )}
 
-              {/* Grouped Category Cards with Banyan Horizontal Variant Pills */}
-              <div className="space-y-6">
-                {filteredGroups.map(([categoryName, list]) => {
-                  const activeCottage =
-                    list.find((c) => c.id === activePillByCategory[categoryName]) ?? list[0];
-                  const av = availability[activeCottage.id];
-                  const isAvailable = av ? av.is_available : activeCottage.status === 'available';
-                  const exceedsCapacity =
-                    activeCottage.strict_capacity &&
-                    pricing.capacityHeadcount > activeCottage.max_capacity;
-                  const unitRate = getCottagePrice(activeCottage.id);
-                  const isSelected = selectedCottageId === activeCottage.id;
-                  const expanded = !!expandedSessionsFor[activeCottage.id];
+              {/* Clean Individual Selectable Cottage Cards */}
+              {filteredCottages.length === 0 ? (
+                <div className="rounded-2xl border border-stone-line bg-white p-10 text-center">
+                  <p className="font-display text-xl font-semibold text-teal-deep">
+                    No cottages match these filters.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedCategory('All');
+                      setFilterZone('All');
+                      setFilterAmenities([]);
+                      setOnlyAvailable(false);
+                    }}
+                    className="btn-outline-sand mt-4"
+                  >
+                    Clear Filters
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-5">
+                  {filteredCottages.map((cottage) => {
+                    const av = availability[cottage.id];
+                    const isAvailable = av ? av.is_available : cottage.status === 'available';
+                    const exceedsCapacity =
+                      cottage.strict_capacity &&
+                      pricing.capacityHeadcount > cottage.max_capacity;
+                    const unitRate = getCottagePrice(cottage.id);
+                    const isSelected = selectedCottageId === cottage.id;
+                    const expanded = !!expandedSessionsFor[cottage.id];
 
-                  return (
-                    <div
-                      key={categoryName}
-                      className={`border bg-white transition ${
-                        isSelected ? 'border-teal-deep ring-1 ring-teal-deep' : 'border-stone-line'
-                      }`}
-                    >
-                      {/* Category Header + Horizontal Variant Pills */}
-                      <div className="border-b border-stone-line bg-canvas/50 px-6 py-4">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h3 className="font-display text-[17px] font-bold uppercase tracking-[0.16em] text-teal-booking">
-                            {categoryName}
-                          </h3>
-                          <span className="text-[12px] text-teal-deep/65">
-                            {list.length} {list.length === 1 ? 'unit' : 'units'} in category
-                          </span>
-                        </div>
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          {list.map((variant) => {
-                            const pillActive = variant.id === activeCottage.id;
-                            const vAvail = availability[variant.id]?.is_available ?? true;
-                            return (
-                              <button
-                                key={variant.id}
-                                type="button"
-                                onClick={() =>
-                                  setActivePillByCategory((prev) => ({
-                                    ...prev,
-                                    [categoryName]: variant.id,
-                                  }))
-                                }
-                                className={`border px-3.5 py-1.5 text-[12.5px] font-medium transition cursor-pointer ${
-                                  pillActive
-                                    ? 'border-sand bg-sand text-white'
-                                    : 'border-stone-line bg-white text-teal-deep hover:border-sand'
-                                }`}
-                              >
-                                {variant.name} ({variant.code}){!vAvail ? ' · Booked' : ''}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      {/* Active Variant Body */}
-                      <div className="grid grid-cols-1 gap-6 p-6 md:grid-cols-12">
-                        <div className="relative aspect-[16/10] overflow-hidden bg-teal-deep md:col-span-5">
-                          <Image
-                            src={activeCottage.images[0] || '/images/springfront-pavilion.jpg'}
-                            alt={activeCottage.name}
-                            fill
-                            sizes="(max-width: 768px) 100vw, 35vw"
-                            className="object-cover"
-                          />
-                          <div className="absolute left-3 top-3">
-                            <StatusBadge status={isAvailable ? 'available' : 'reserved'} />
+                    return (
+                      <div
+                        key={cottage.id}
+                        className={`overflow-hidden rounded-2xl border bg-white shadow-xs transition ${
+                          isSelected
+                            ? 'border-teal-booking ring-2 ring-teal-booking/20'
+                            : 'border-stone-line hover:shadow-md'
+                        }`}
+                      >
+                        <div className="grid grid-cols-1 gap-5 p-5 sm:p-6 md:grid-cols-12">
+                          <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-teal-deep md:col-span-5">
+                            <Image
+                              src={cottage.images[0] || '/images/springfront-pavilion.jpg'}
+                              alt={cottage.name}
+                              fill
+                              sizes="(max-width: 768px) 100vw, 35vw"
+                              className="object-cover"
+                            />
+                            <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+                              <span className="rounded-full bg-teal-deep/85 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs">
+                                {cottage.code}
+                              </span>
+                              <StatusBadge status={isAvailable ? 'available' : 'reserved'} className="!py-0.5" />
+                            </div>
                           </div>
-                        </div>
 
-                        <div className="md:col-span-7 flex flex-col justify-between">
-                          <div>
-                            <h4 className="font-display text-[25px] font-medium text-teal-deep">
-                              {activeCottage.name}
-                            </h4>
-                            <p className="mt-1 text-[13px] font-medium text-teal-booking">
-                              Max Guests {activeCottage.max_capacity} • {activeCottage.size_sqm} sqm •{' '}
-                              {activeCottage.view_label} • {activeCottage.zone}
-                            </p>
-                            <p className="mt-2.5 text-[13.5px] leading-relaxed text-teal-deep/75">
-                              {activeCottage.description}
-                            </p>
-                            <div className="mt-3 flex flex-wrap gap-1.5">
-                              {activeCottage.amenities.map((am) => (
-                                <span
-                                  key={am}
-                                  className="border border-stone-line bg-canvas/40 px-2 py-0.5 text-[11px] text-teal-deep/80"
-                                >
-                                  {am}
+                          <div className="md:col-span-7 flex flex-col justify-between">
+                            <div>
+                              <span className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-teal-booking">
+                                {cottage.category}
+                              </span>
+                              <h3 className="mt-0.5 font-display text-[24px] font-semibold text-teal-deep">
+                                {cottage.name}
+                              </h3>
+                              <p className="mt-1 text-[13px] font-medium text-teal-deep/65">
+                                Max {cottage.max_capacity} guests · {cottage.size_sqm} sqm ·{' '}
+                                {cottage.view_label} · {cottage.zone}
+                              </p>
+                              <p className="mt-2.5 text-[13.5px] leading-relaxed text-teal-deep/75">
+                                {cottage.description}
+                              </p>
+                              <div className="mt-3 flex flex-wrap gap-1.5">
+                                {cottage.amenities.map((am) => (
+                                  <span
+                                    key={am}
+                                    className="rounded-full border border-stone-line bg-canvas/60 px-2.5 py-0.5 text-[11px] font-medium text-teal-deep/80"
+                                  >
+                                    {am}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+
+                            {exceedsCapacity && (
+                              <div className="mt-4 flex items-center gap-2 rounded-xl border border-[#E8BEBE] bg-[#FBEAEA] px-3.5 py-2.5 text-[12.5px] text-[#8B2C2C]">
+                                <AlertTriangle className="h-4 w-4 shrink-0" />
+                                <span>
+                                  Your group ({pricing.capacityHeadcount} capacity-counted guests)
+                                  exceeds this cottage&apos;s strict maximum of {cottage.max_capacity}.
                                 </span>
-                              ))}
-                            </div>
+                              </div>
+                            )}
+
+                            {!isAvailable && av && (
+                              <div className="mt-4 flex items-center gap-2 rounded-xl border border-[#E7CFA1] bg-[#FBF3E4] px-3.5 py-2.5 text-[12.5px] text-[#7D5211]">
+                                <Hourglass className="h-4 w-4 shrink-0" />
+                                <span>Unavailable for this session: {av.unavailable_reason}.</span>
+                              </div>
+                            )}
                           </div>
-
-                          {/* Capacity or Availability Warning */}
-                          {exceedsCapacity && (
-                            <div className="mt-4 flex items-center gap-2 border border-[#E8BEBE] bg-[#FBEAEA] px-3.5 py-2.5 text-[12.5px] text-[#8B2C2C]">
-                              <AlertTriangle className="h-4 w-4 shrink-0" />
-                              <span>
-                                Your group ({pricing.capacityHeadcount} capacity-counted guests)
-                                exceeds this cottage&apos;s strict maximum of {activeCottage.max_capacity}.
-                                Choose a larger villa or reduce guest count.
-                              </span>
-                            </div>
-                          )}
-
-                          {!isAvailable && av && (
-                            <div className="mt-4 flex items-center gap-2 border border-[#E7CFA1] bg-[#FBF3E4] px-3.5 py-2.5 text-[12.5px] text-[#7D5211]">
-                              <Hourglass className="h-4 w-4 shrink-0" />
-                              <span>Unavailable for this session: {av.unavailable_reason}.</span>
-                            </div>
-                          )}
                         </div>
-                      </div>
 
-                      {/* Lead Session Rate Row + View More Sessions Toggle (Exact Banyan SynXis Rate Row Pattern) */}
-                      <div className="border-t border-stone-line px-6 py-4">
-                        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                          <div>
-                            <p className="font-medium text-teal-deep">
-                              {currentSession?.name} ({formatTime12h(currentSession?.start_time ?? '')}–
-                              {formatTime12h(currentSession?.end_time ?? '')})
-                            </p>
-                            <p className="mt-0.5 flex flex-wrap items-center gap-3 text-[12.5px] text-teal-deep/70">
-                              <span className="inline-flex items-center gap-1 text-[#14594C]">
-                                <Check className="h-3.5 w-3.5" /> Free cancel ≥ 48h prior
-                              </span>
-                              <span>· {settings.deposit_percent}% deposit to confirm</span>
-                              <span>· {pricing.seasonLabel}</span>
-                            </p>
-                          </div>
-
-                          <div className="flex items-center justify-between gap-4 sm:justify-end">
-                            <div className="text-right">
-                              <span className="block font-display text-[24px] font-semibold text-teal-deep">
-                                {formatPHP(unitRate)}
-                              </span>
-                              <span className="block text-[11px] uppercase tracking-[0.1em] text-teal-deep/60">
-                                Cottage Rate · {activeCottage.pricing_basis.replace('_', ' ')}
-                              </span>
+                        {/* Rate Row + Expandable Session Comparison */}
+                        <div className="border-t border-stone-line bg-canvas/40 px-5 sm:px-6 py-4">
+                          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                              <p className="font-semibold text-teal-deep">
+                                {currentSession?.name} ({formatTime12h(currentSession?.start_time ?? '')}–
+                                {formatTime12h(currentSession?.end_time ?? '')})
+                              </p>
+                              <p className="mt-0.5 flex flex-wrap items-center gap-3 text-[12.5px] text-teal-deep/70">
+                                <span className="inline-flex items-center gap-1 text-[#14594C] font-medium">
+                                  <Check className="h-3.5 w-3.5" /> Free cancel ≥ 48h prior
+                                </span>
+                                <span>· {settings.deposit_percent}% deposit</span>
+                                <span>· {pricing.seasonLabel}</span>
+                              </p>
                             </div>
 
+                            <div className="flex items-center justify-between gap-4 sm:justify-end">
+                              <div className="text-right">
+                                <span className="block font-display text-[23px] font-semibold text-teal-booking">
+                                  {formatPHP(unitRate)}
+                                </span>
+                                <span className="block text-[11px] font-medium text-teal-deep/60">
+                                  Cottage · {cottage.pricing_basis.replace('_', ' ')}
+                                </span>
+                              </div>
+
+                              <button
+                                type="button"
+                                disabled={!isAvailable || exceedsCapacity || pricing.isClosedDate}
+                                onClick={() => {
+                                  setSelectedCottageId(cottage.id);
+                                  setStep(2);
+                                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                                }}
+                                className="btn-sand !px-6 !py-2.5 !text-[13px]"
+                              >
+                                {isSelected ? 'Selected · Next' : 'Select Cottage'}
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="mt-3 border-t border-stone-line/60 pt-2.5">
                             <button
                               type="button"
-                              disabled={!isAvailable || exceedsCapacity || pricing.isClosedDate}
-                              onClick={() => {
-                                setSelectedCottageId(activeCottage.id);
-                                setStep(2);
-                                window.scrollTo({ top: 0, behavior: 'smooth' });
-                              }}
-                              className="btn-sand !px-6 !py-3 !text-[13px]"
+                              onClick={() =>
+                                setExpandedSessionsFor((prev) => ({
+                                  ...prev,
+                                  [cottage.id]: !prev[cottage.id],
+                                }))
+                              }
+                              className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-teal-booking hover:text-sand cursor-pointer"
                             >
-                              {isSelected ? 'Selected · Next' : 'Select Cottage'}
+                              {expanded ? (
+                                <>
+                                  Hide Other Sessions <ChevronUp className="h-3.5 w-3.5" />
+                                </>
+                              ) : (
+                                <>
+                                  Compare Other Session Rates <ChevronDown className="h-3.5 w-3.5" />
+                                </>
+                              )}
                             </button>
+
+                            {expanded && (
+                              <div className="mt-3 divide-y divide-stone-line/60 overflow-hidden rounded-xl border border-stone-line bg-white">
+                                {sessions
+                                  .filter((s) => s.id !== sessionId)
+                                  .map((other) => {
+                                    const rate = getCottagePrice(cottage.id, other.id);
+                                    return (
+                                      <div
+                                        key={other.id}
+                                        className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-[13px]"
+                                      >
+                                        <div>
+                                          <span className="font-semibold text-teal-deep">{other.name}</span>{' '}
+                                          <span className="text-teal-deep/65">
+                                            ({formatTime12h(other.start_time)}–{formatTime12h(other.end_time)})
+                                          </span>
+                                        </div>
+                                        <div className="flex items-center gap-4">
+                                          <strong>{formatPHP(rate)}</strong>
+                                          <button
+                                            type="button"
+                                            onClick={() => setSessionId(other.id)}
+                                            className="rounded-full bg-cream px-3 py-1 text-[11.5px] font-semibold text-teal-booking hover:bg-teal-deep hover:text-white transition cursor-pointer"
+                                          >
+                                            Switch
+                                          </button>
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                              </div>
+                            )}
                           </div>
                         </div>
-
-                        {/* Progressive Compare Other Sessions Toggle */}
-                        <div className="mt-3 border-t border-stone-line/60 pt-2.5">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setExpandedSessionsFor((prev) => ({
-                                ...prev,
-                                [activeCottage.id]: !prev[activeCottage.id],
-                              }))
-                            }
-                            className="inline-flex items-center gap-1.5 text-[12px] font-medium uppercase tracking-[0.12em] text-teal-booking hover:text-sand-dark cursor-pointer"
-                          >
-                            {expanded ? (
-                              <>
-                                Hide Other Sessions <ChevronUp className="h-3.5 w-3.5" />
-                              </>
-                            ) : (
-                              <>
-                                Compare Other Session Rates <ChevronDown className="h-3.5 w-3.5" />
-                              </>
-                            )}
-                          </button>
-
-                          {expanded && (
-                            <div className="mt-3 divide-y divide-stone-line/60 border border-stone-line/70 bg-canvas/35">
-                              {sessions
-                                .filter((s) => s.id !== sessionId)
-                                .map((other) => {
-                                  const rate = getCottagePrice(activeCottage.id, other.id);
-                                  return (
-                                    <div
-                                      key={other.id}
-                                      className="flex items-center justify-between px-4 py-2.5 text-[13px]"
-                                    >
-                                      <div>
-                                        <span className="font-medium text-teal-deep">{other.name}</span>{' '}
-                                        <span className="text-teal-deep/65">
-                                          ({formatTime12h(other.start_time)}–{formatTime12h(other.end_time)})
-                                        </span>
-                                      </div>
-                                      <div className="flex items-center gap-4">
-                                        <strong>{formatPHP(rate)}</strong>
-                                        <button
-                                          type="button"
-                                          onClick={() => setSessionId(other.id)}
-                                          className="text-[11.5px] font-display font-semibold uppercase tracking-[0.14em] text-sand-dark hover:underline cursor-pointer"
-                                        >
-                                          Switch Session
-                                        </button>
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-                            </div>
-                          )}
-                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
             </>
           )}
 
@@ -842,18 +850,18 @@ export function ReservationFlowClient({
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="mb-1 inline-flex items-center gap-1.5 text-[12px] font-display uppercase tracking-[0.14em] text-teal-deep/70 hover:text-teal-deep cursor-pointer"
+                  className="mb-1.5 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-teal-deep/70 hover:text-teal-deep cursor-pointer"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" /> Back to Cottages
                 </button>
-                <h2 className="font-display text-[30px] font-bold uppercase tracking-[0.12em] text-bronze">
-                  Checkout &amp; Temporary Hold
+                <h2 className="font-display text-[30px] font-semibold text-teal-deep">
+                  Review &amp; Place Hold
                 </h2>
               </div>
 
               {!userId ? (
-                <div className="border border-stone-line bg-white p-8">
-                  <h3 className="font-display text-[22px] font-semibold uppercase tracking-[0.12em] text-teal-deep">
+                <div className="rounded-2xl border border-stone-line bg-white p-8 shadow-xs">
+                  <h3 className="font-display text-[22px] font-semibold text-teal-deep">
                     Sign In Required for Advance Reservations
                   </h3>
                   <p className="mt-2 text-[14.5px] text-teal-deep/75">
@@ -876,14 +884,14 @@ export function ReservationFlowClient({
                 </div>
               ) : (
                 <form onSubmit={handleCreateHold} className="space-y-6">
-                  <div className="border border-stone-line bg-white p-7 space-y-4">
-                    <h3 className="font-display text-[18px] font-semibold uppercase tracking-[0.14em] text-teal-booking">
+                  <div className="rounded-2xl border border-stone-line bg-white p-7 shadow-xs space-y-4">
+                    <h3 className="font-display text-[20px] font-semibold text-teal-deep">
                       Main Guest / Representative Details
                     </h3>
 
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div>
-                        <label className="block text-[11px] uppercase tracking-[0.14em] text-teal-deep/70 mb-1">
+                        <label className="block text-[12px] font-semibold text-teal-deep/75 mb-1">
                           Full Name *
                         </label>
                         <input
@@ -894,7 +902,7 @@ export function ReservationFlowClient({
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] uppercase tracking-[0.14em] text-teal-deep/70 mb-1">
+                        <label className="block text-[12px] font-semibold text-teal-deep/75 mb-1">
                           Mobile Number *
                         </label>
                         <input
@@ -908,7 +916,7 @@ export function ReservationFlowClient({
                     </div>
 
                     <div>
-                      <label className="block text-[11px] uppercase tracking-[0.14em] text-teal-deep/70 mb-1">
+                      <label className="block text-[12px] font-semibold text-teal-deep/75 mb-1">
                         Email Address
                       </label>
                       <input
@@ -920,7 +928,7 @@ export function ReservationFlowClient({
                     </div>
 
                     <div>
-                      <label className="block text-[11px] uppercase tracking-[0.14em] text-teal-deep/70 mb-1">
+                      <label className="block text-[12px] font-semibold text-teal-deep/75 mb-1">
                         Special Requests / Accessibility / Celebration Notes (Optional)
                       </label>
                       <textarea
@@ -934,8 +942,8 @@ export function ReservationFlowClient({
                   </div>
 
                   {/* Policy & Hold Disclosure */}
-                  <div className="border border-stone-line bg-white p-7 space-y-4">
-                    <h3 className="font-display text-[18px] font-semibold uppercase tracking-[0.14em] text-teal-booking">
+                  <div className="rounded-2xl border border-stone-line bg-white p-7 shadow-xs space-y-4">
+                    <h3 className="font-display text-[20px] font-semibold text-teal-deep">
                       Reservation Hold &amp; Policy Acknowledgement
                     </h3>
                     <div className="space-y-2.5 text-[13.5px] text-teal-deep/80">
@@ -957,12 +965,12 @@ export function ReservationFlowClient({
                       </p>
                     </div>
 
-                    <label className="flex items-start gap-3 border border-stone-line bg-cream/60 p-4 text-[13.5px] cursor-pointer">
+                    <label className="flex items-start gap-3 rounded-xl border border-stone-line bg-cream/70 p-4 text-[13.5px] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={policyAgreed}
                         onChange={(e) => setPolicyAgreed(e.target.checked)}
-                        className="mt-1 accent-teal-deep h-4 w-4"
+                        className="mt-1 accent-teal-booking h-4 w-4"
                       />
                       <span>
                         I have reviewed the natural-water pool safety rules, cancellation policy, and
@@ -972,7 +980,7 @@ export function ReservationFlowClient({
                     </label>
 
                     {submitError && (
-                      <div className="border border-[#E8BEBE] bg-[#FBEAEA] p-4 text-[13.5px] text-[#8B2C2C]">
+                      <div className="rounded-xl border border-[#E8BEBE] bg-[#FBEAEA] p-4 text-[13.5px] text-[#8B2C2C]">
                         {submitError}
                       </div>
                     )}
@@ -998,13 +1006,13 @@ export function ReservationFlowClient({
           {step === 3 && createdRes && (
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
               {/* Left: Booking Pass + QR + Hold Timer */}
-              <div className="lg:col-span-6 border border-stone-line bg-white p-8 space-y-6">
+              <div className="lg:col-span-6 rounded-2xl border border-stone-line bg-white p-8 shadow-xs space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-line pb-4">
                   <div>
-                    <p className="text-[11px] uppercase tracking-[0.16em] text-sand-dark font-display font-semibold">
+                    <p className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-teal-booking">
                       Advance Cottage Reservation
                     </p>
-                    <h2 className="font-display text-[30px] font-bold tracking-[0.08em] text-teal-deep">
+                    <h2 className="font-display text-[30px] font-semibold tracking-tight text-teal-deep">
                       {createdRes.booking_ref}
                     </h2>
                   </div>
@@ -1012,7 +1020,7 @@ export function ReservationFlowClient({
                 </div>
 
                 {createdRes.status === 'pending_payment' && (
-                  <div className="flex items-center justify-between border border-[#E7CFA1] bg-[#FBF3E4] p-4 text-[#7D5211]">
+                  <div className="flex items-center justify-between rounded-xl border border-[#E7CFA1] bg-[#FBF3E4] p-4 text-[#7D5211]">
                     <div className="flex items-center gap-2.5 text-[13.5px]">
                       <Hourglass className="h-5 w-5 shrink-0" />
                       <div>
@@ -1022,14 +1030,14 @@ export function ReservationFlowClient({
                         </p>
                       </div>
                     </div>
-                    <span className="font-display text-[26px] font-bold tabular-nums">
+                    <span className="font-display text-[26px] font-semibold tabular-nums">
                       {mm}:{ss}
                     </span>
                   </div>
                 )}
 
-                <div className="flex flex-col items-center gap-4 border border-stone-line bg-canvas/40 p-6 sm:flex-row">
-                  <div className="bg-white p-3 border border-stone-line">
+                <div className="flex flex-col items-center gap-4 rounded-2xl border border-stone-line bg-canvas/50 p-6 sm:flex-row">
+                  <div className="rounded-xl bg-white p-3 border border-stone-line">
                     <QRCodeSVG value={`tampisaw:reservation:${createdRes.qr_token}`} size={130} />
                   </div>
                   <div className="space-y-1.5 text-[13.5px]">
@@ -1072,24 +1080,24 @@ export function ReservationFlowClient({
                 </div>
 
                 <div className="no-print flex flex-wrap gap-3 pt-2">
-                  <button type="button" onClick={() => window.print()} className="btn-outline-sand !py-2.5 !px-5 !text-[12px]">
+                  <button type="button" onClick={() => window.print()} className="btn-outline-sand !py-2.5 !px-5 !text-[13px]">
                     <Printer className="h-4 w-4" /> Print Pass
                   </button>
-                  <Link href="/portal" className="btn-teal !py-2.5 !px-5 !text-[12px]">
+                  <Link href="/portal" className="btn-teal !py-2.5 !px-5 !text-[13px]">
                     Go to My Guest Portal
                   </Link>
                 </div>
               </div>
 
               {/* Right: Payment Instructions & Manual Proof Upload */}
-              <div className="lg:col-span-6 border border-stone-line bg-white p-8 space-y-6">
-                <h3 className="font-display text-[22px] font-semibold uppercase tracking-[0.14em] text-teal-deep">
+              <div className="lg:col-span-6 rounded-2xl border border-stone-line bg-white p-8 shadow-xs space-y-6">
+                <h3 className="font-display text-[24px] font-semibold text-teal-deep">
                   Submit Deposit Proof for Verification
                 </h3>
 
                 {proofDone ? (
-                  <div className="border border-[#B8DDD5] bg-[#E6F3F0] p-6 text-[#14594C] space-y-3">
-                    <div className="flex items-center gap-2 font-display text-[20px] font-semibold uppercase tracking-[0.1em]">
+                  <div className="rounded-xl border border-[#B8DDD5] bg-[#E6F3F0] p-6 text-[#14594C] space-y-3">
+                    <div className="flex items-center gap-2 font-display text-[20px] font-semibold">
                       <ShieldCheck className="h-5 w-5" />
                       Payment Proof Submitted
                     </div>
@@ -1099,7 +1107,7 @@ export function ReservationFlowClient({
                       reservation status to <strong>Confirmed</strong>. Track live updates anytime in
                       your Guest Portal.
                     </p>
-                    <Link href="/portal" className="btn-sand mt-2 !py-2.5 !px-6 !text-[12.5px]">
+                    <Link href="/portal" className="btn-sand mt-2 !py-2.5 !px-6 !text-[13px]">
                       View Status in My Portal
                     </Link>
                   </div>
@@ -1109,13 +1117,13 @@ export function ReservationFlowClient({
                       <button
                         type="button"
                         onClick={() => setPayMethod('gcash')}
-                        className={`border p-3 text-left text-[13px] cursor-pointer ${
+                        className={`rounded-xl border p-3.5 text-left text-[13px] transition cursor-pointer ${
                           payMethod === 'gcash'
                             ? 'border-sand bg-cream font-semibold'
-                            : 'border-stone-line'
+                            : 'border-stone-line hover:border-teal-booking'
                         }`}
                       >
-                        <span className="block uppercase font-display tracking-[0.14em] text-[12px]">
+                        <span className="block font-semibold text-teal-deep">
                           GCash E-Wallet
                         </span>
                         <span className="text-[12px] text-teal-deep/70">
@@ -1125,13 +1133,13 @@ export function ReservationFlowClient({
                       <button
                         type="button"
                         onClick={() => setPayMethod('bank_transfer')}
-                        className={`border p-3 text-left text-[13px] cursor-pointer ${
+                        className={`rounded-xl border p-3.5 text-left text-[13px] transition cursor-pointer ${
                           payMethod === 'bank_transfer'
                             ? 'border-sand bg-cream font-semibold'
-                            : 'border-stone-line'
+                            : 'border-stone-line hover:border-teal-booking'
                         }`}
                       >
-                        <span className="block uppercase font-display tracking-[0.14em] text-[12px]">
+                        <span className="block font-semibold text-teal-deep">
                           Bank Transfer
                         </span>
                         <span className="text-[12px] text-teal-deep/70">
@@ -1140,7 +1148,7 @@ export function ReservationFlowClient({
                       </button>
                     </div>
 
-                    <div className="border border-stone-line bg-canvas/50 p-4 text-[13px] space-y-1">
+                    <div className="rounded-xl border border-stone-line bg-canvas/60 p-4 text-[13px] space-y-1">
                       <p>
                         <strong>Account Name:</strong>{' '}
                         {settings.payment_instructions?.[payMethod]?.account_name}
@@ -1156,7 +1164,7 @@ export function ReservationFlowClient({
 
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div>
-                        <label className="block text-[11px] uppercase tracking-[0.14em] text-teal-deep/70 mb-1">
+                        <label className="block text-[12px] font-semibold text-teal-deep/75 mb-1">
                           Amount Sent (PHP) *
                         </label>
                         <input
@@ -1170,7 +1178,7 @@ export function ReservationFlowClient({
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] uppercase tracking-[0.14em] text-teal-deep/70 mb-1">
+                        <label className="block text-[12px] font-semibold text-teal-deep/75 mb-1">
                           Reference / Transaction No. *
                         </label>
                         <input
@@ -1184,11 +1192,11 @@ export function ReservationFlowClient({
                     </div>
 
                     <div>
-                      <label className="block text-[11px] uppercase tracking-[0.14em] text-teal-deep/70 mb-1">
+                      <label className="block text-[12px] font-semibold text-teal-deep/75 mb-1">
                         Upload Receipt / Screenshot (JPG, PNG, WEBP, PDF — max 5MB) *
                       </label>
-                      <label className="flex cursor-pointer items-center justify-center gap-2 border border-dashed border-sand bg-cream/40 p-5 text-[13.5px] text-teal-deep hover:bg-cream">
-                        <Upload className="h-4 w-4 text-sand-dark" />
+                      <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-teal-booking/50 bg-cream/50 p-5 text-[13.5px] text-teal-deep hover:bg-cream">
+                        <Upload className="h-4 w-4 text-teal-booking" />
                         <span>{proofFile ? proofFile.name : 'Choose payment screenshot file...'}</span>
                         <input
                           type="file"
@@ -1201,7 +1209,7 @@ export function ReservationFlowClient({
                     </div>
 
                     {proofError && (
-                      <div className="border border-[#E8BEBE] bg-[#FBEAEA] p-3 text-[13px] text-[#8B2C2C]">
+                      <div className="rounded-xl border border-[#E8BEBE] bg-[#FBEAEA] p-3 text-[13px] text-[#8B2C2C]">
                         {proofError}
                       </div>
                     )}
@@ -1217,56 +1225,56 @@ export function ReservationFlowClient({
         </div>
 
         {/* ============================================================== */}
-        {/* PERSISTENT RIGHT-HAND LIVE CART SIDEBAR (Exact Banyan Pattern) */}
+        {/* PERSISTENT RIGHT-HAND BOOKING SUMMARY SIDEBAR                  */}
         {/* ============================================================== */}
         {step < 3 && (
-          <aside className="lg:col-span-4 lg:sticky lg:top-[128px] space-y-5">
-            <div className="border border-stone-line bg-white">
-              <div className="border-b border-stone-line bg-teal-deep px-6 py-4 text-white">
+          <aside className="lg:col-span-4 lg:sticky lg:top-[96px] space-y-5">
+            <div className="overflow-hidden rounded-2xl border border-stone-line bg-white shadow-sm">
+              <div className="bg-teal-deep px-6 py-5 text-white">
                 <div className="flex items-center justify-between">
-                  <span className="font-display text-[13px] font-semibold uppercase tracking-[0.18em] text-sand">
-                    Your Sanctuary Cart
+                  <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-emerald-300">
+                    Booking Summary
                   </span>
-                  <span className="text-[12px] text-white/75">
+                  <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11.5px] text-white/85">
                     {pricing.cottageLine ? '1 cottage' : '0 items'}
                   </span>
                 </div>
-                <p className="mt-1 font-display text-[28px] font-semibold">
+                <p className="mt-2 font-display text-[30px] font-semibold leading-none">
                   {formatPHP(pricing.totalAmount)}
                 </p>
-                <p className="text-[11.5px] text-white/75">
+                <p className="mt-1.5 text-[12px] text-white/75">
                   {visitDate} · {pricing.session?.name} · {pricing.seasonLabel}
                 </p>
               </div>
 
               <div className="p-6 space-y-5 text-[13.5px]">
-                {/* Admission Breakdown (Expandable like Banyan per-night rates) */}
+                {/* Admission Breakdown */}
                 <div>
                   <button
                     type="button"
                     onClick={() => setShowAdmissionDetails((v) => !v)}
-                    className="flex w-full items-center justify-between font-medium text-teal-deep cursor-pointer"
+                    className="flex w-full items-center justify-between font-semibold text-teal-deep cursor-pointer"
                   >
                     <span className="inline-flex items-center gap-1.5">
                       Admission ({pricing.totalGuests} guests)
                       {showAdmissionDetails ? (
-                        <ChevronUp className="h-3.5 w-3.5 text-sand-dark" />
+                        <ChevronUp className="h-3.5 w-3.5 text-teal-booking" />
                       ) : (
-                        <ChevronDown className="h-3.5 w-3.5 text-sand-dark" />
+                        <ChevronDown className="h-3.5 w-3.5 text-teal-booking" />
                       )}
                     </span>
                     <strong>{formatPHP(pricing.admissionSubtotal)}</strong>
                   </button>
 
                   {showAdmissionDetails && (
-                    <div className="mt-2 space-y-1.5 border-l-2 border-sand/50 pl-3 text-[12.5px] text-teal-deep/75">
+                    <div className="mt-2.5 space-y-1.5 rounded-xl bg-canvas/70 p-3 text-[12.5px] text-teal-deep/80">
                       {pricing.admissionLines.map((line) => (
                         <div key={line.categoryId} className="flex justify-between gap-2">
                           <span>
                             {line.count} × {line.name} ({formatPHP(line.unitPrice)})
                             {line.requiresProof ? ' *ID' : ''}
                           </span>
-                          <span>{formatPHP(line.subtotal)}</span>
+                          <span className="font-medium">{formatPHP(line.subtotal)}</span>
                         </div>
                       ))}
                     </div>
@@ -1277,18 +1285,18 @@ export function ReservationFlowClient({
                 <div className="border-t border-stone-line/70 pt-4">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className="block text-[11px] uppercase tracking-[0.14em] text-teal-deep/60">
+                      <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-deep/55">
                         Selected Cottage
                       </span>
                       {pricing.cottageLine ? (
                         <>
-                          <p className="font-medium text-teal-deep">
+                          <p className="font-semibold text-teal-deep">
                             {pricing.cottageLine.name} ({pricing.cottageLine.code})
                           </p>
                           <button
                             type="button"
                             onClick={() => setStep(1)}
-                            className="text-[11.5px] text-sand-dark hover:underline cursor-pointer"
+                            className="text-[12px] font-semibold text-sand hover:underline cursor-pointer"
                           >
                             Change cottage
                           </button>
@@ -1307,7 +1315,7 @@ export function ReservationFlowClient({
                     <span>Estimated Total</span>
                     <span>{formatPHP(pricing.totalAmount)}</span>
                   </div>
-                  <div className="flex justify-between text-[13px] text-teal-booking font-medium">
+                  <div className="flex justify-between text-[13px] text-teal-booking font-semibold">
                     <span>Deposit Due ({settings.deposit_percent}%)</span>
                     <span>{formatPHP(pricing.depositRequired)}</span>
                   </div>
@@ -1321,7 +1329,7 @@ export function ReservationFlowClient({
                   <button
                     type="button"
                     onClick={() => setStep(2)}
-                    className="btn-sand w-full !py-3 !text-[12.5px]"
+                    className="btn-sand w-full !py-3 !text-[13px]"
                   >
                     Continue to Checkout →
                   </button>
@@ -1329,12 +1337,12 @@ export function ReservationFlowClient({
               </div>
             </div>
 
-            {/* Banyan Purpose & Direct-Booking Reinforcement Card */}
-            <div className="border border-stone-line bg-teal-deep p-5 text-white text-[13px]">
-              <p className="font-display text-[12px] font-semibold uppercase tracking-[0.18em] text-sand">
+            {/* Direct Booking Guarantee Card */}
+            <div className="rounded-2xl border border-stone-line bg-cream p-5 text-[13px] text-teal-deep">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-teal-booking">
                 Direct Resort Guarantee
               </p>
-              <p className="mt-1.5 text-white/80 leading-relaxed">
+              <p className="mt-1.5 text-teal-deep/80 leading-relaxed">
                 Zero third-party booking commissions. Your cottage slot is protected at the database
                 level against double-booking for {settings.hold_expiry_minutes} minutes once placed on
                 hold.

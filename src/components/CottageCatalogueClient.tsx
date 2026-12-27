@@ -106,10 +106,6 @@ export function CottageCatalogueClient({
     });
   }, [cottages, selectedCategory, minCapacity, selectedAmenities, onlyAvailable, availability]);
 
-  // Banyan Tree Phuket pattern: 3-column grid for standard units -> 2-column flagship showcase for larger villas
-  const standardUnits = filtered.filter((c) => c.max_capacity <= 10);
-  const flagshipUnits = filtered.filter((c) => c.max_capacity > 10);
-
   function getPriceFor(cottageId: number) {
     const rule = findApplicableCottageRate(
       cottageId,
@@ -124,11 +120,11 @@ export function CottageCatalogueClient({
   return (
     <div className="space-y-8">
       {/* Live Availability & Multi-Facet Filter Bar */}
-      <div className="border border-stone-line bg-white p-6">
+      <div className="rounded-2xl border border-stone-line bg-white p-6 shadow-xs">
         <div className="grid grid-cols-1 gap-5 md:grid-cols-12 border-b border-stone-line pb-5">
           <div className="md:col-span-3">
-            <label htmlFor="cat-date" className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-teal-deep/65 mb-1">
-              <Calendar className="h-3.5 w-3.5 text-sand-dark" />
+            <label htmlFor="cat-date" className="flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75 mb-1.5">
+              <Calendar className="h-3.5 w-3.5 text-teal-booking" />
               Check Availability Date
             </label>
             <input
@@ -142,8 +138,8 @@ export function CottageCatalogueClient({
           </div>
 
           <div className="md:col-span-4">
-            <label htmlFor="cat-session" className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-teal-deep/65 mb-1">
-              <Clock className="h-3.5 w-3.5 text-sand-dark" />
+            <label htmlFor="cat-session" className="flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75 mb-1.5">
+              <Clock className="h-3.5 w-3.5 text-teal-booking" />
               Time Session
             </label>
             <select
@@ -161,8 +157,8 @@ export function CottageCatalogueClient({
           </div>
 
           <div className="md:col-span-2">
-            <label htmlFor="cat-capacity" className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-teal-deep/65 mb-1">
-              <Users className="h-3.5 w-3.5 text-sand-dark" />
+            <label htmlFor="cat-capacity" className="flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75 mb-1.5">
+              <Users className="h-3.5 w-3.5 text-teal-booking" />
               Min Capacity
             </label>
             <select
@@ -180,14 +176,14 @@ export function CottageCatalogueClient({
           </div>
 
           <div className="md:col-span-3 flex flex-col justify-end">
-            <label className="flex items-center gap-2.5 border border-stone-line px-4 py-2.5 text-[13.5px] cursor-pointer hover:border-teal-deep">
+            <label className="flex items-center gap-2.5 rounded-xl border border-stone-line px-4 py-2.5 text-[13.5px] cursor-pointer hover:border-teal-booking">
               <input
                 type="checkbox"
                 checked={onlyAvailable}
                 onChange={(e) => setOnlyAvailable(e.target.checked)}
-                className="accent-teal-deep h-4 w-4"
+                className="accent-teal-booking h-4 w-4"
               />
-              <span>Show available for this slot only</span>
+              <span>Available for slot only</span>
             </label>
           </div>
         </div>
@@ -200,10 +196,10 @@ export function CottageCatalogueClient({
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`border px-4 py-2 font-display text-[12px] font-semibold uppercase tracking-[0.14em] transition cursor-pointer ${
+                className={`rounded-full border px-4 py-1.5 text-[12.5px] font-semibold transition cursor-pointer ${
                   selectedCategory === cat
-                    ? 'border-sand bg-sand text-white'
-                    : 'border-stone-line bg-white text-teal-deep hover:border-sand'
+                    ? 'border-sand bg-sand text-white shadow-xs'
+                    : 'border-stone-line bg-white text-teal-deep hover:border-teal-booking'
                 }`}
               >
                 {cat}
@@ -219,7 +215,7 @@ export function CottageCatalogueClient({
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex items-center gap-1 font-display uppercase tracking-[0.12em] text-sand-dark hover:text-teal-deep cursor-pointer"
+                className="inline-flex items-center gap-1 font-semibold text-sand hover:text-sand-dark cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" /> Reset
               </button>
@@ -228,8 +224,8 @@ export function CottageCatalogueClient({
         </div>
 
         <div className="mt-4 border-t border-stone-line/60 pt-4">
-          <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-teal-deep/65 mb-2.5">
-            <Filter className="h-3.5 w-3.5 text-sand-dark" />
+          <div className="flex items-center gap-2 text-[12px] font-semibold text-teal-deep/70 mb-2.5">
+            <Filter className="h-3.5 w-3.5 text-teal-booking" />
             Filter by Cottage Amenities
           </div>
           <div className="flex flex-wrap gap-2">
@@ -240,10 +236,10 @@ export function CottageCatalogueClient({
                   key={am}
                   type="button"
                   onClick={() => toggleAmenity(am)}
-                  className={`border px-3 py-1 text-[12px] transition cursor-pointer ${
+                  className={`rounded-full border px-3 py-1 text-[12px] font-medium transition cursor-pointer ${
                     active
                       ? 'border-teal-deep bg-teal-deep text-white'
-                      : 'border-stone-line bg-canvas/50 text-teal-deep hover:border-teal-deep'
+                      : 'border-stone-line bg-canvas/50 text-teal-deep hover:border-teal-booking'
                   }`}
                 >
                   {am}
@@ -255,7 +251,7 @@ export function CottageCatalogueClient({
       </div>
 
       {/* Results Header */}
-      <div className="flex items-center justify-between text-[13.5px] text-teal-deep/75">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[13.5px] text-teal-deep/75">
         <p>
           Showing <strong className="text-teal-deep">{filtered.length}</strong> of {cottages.length}{' '}
           cottages {loadingAvail ? '· Checking live availability...' : '· Live public availability synced'}
@@ -264,8 +260,8 @@ export function CottageCatalogueClient({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="border border-stone-line bg-white p-12 text-center">
-          <p className="font-display text-2xl text-teal-deep">No cottages match your selected filters.</p>
+        <div className="rounded-2xl border border-stone-line bg-white p-12 text-center shadow-xs">
+          <p className="font-display text-2xl font-semibold text-teal-deep">No cottages match your selected filters.</p>
           <p className="mt-2 text-[14px] text-teal-deep/70">
             Try switching the time session, lowering minimum capacity, or clearing amenity filters.
           </p>
@@ -274,49 +270,18 @@ export function CottageCatalogueClient({
           </button>
         </div>
       ) : (
-        <div className="space-y-12">
-          {standardUnits.length > 0 && (
-            <div className="grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
-              {standardUnits.map((c) => {
-                const av = availability[c.id];
-                return (
-                  <CottageCard
-                    key={c.id}
-                    cottage={c}
-                    startingPrice={getPriceFor(c.id)}
-                    availabilityLabel={av ? { isAvailable: av.is_available, reason: av.unavailable_reason } : null}
-                  />
-                );
-              })}
-            </div>
-          )}
-
-          {flagshipUnits.length > 0 && (
-            <div>
-              <div className="mb-5 border-b border-stone-line pb-3">
-                <p className="font-display text-[11.5px] font-semibold uppercase tracking-[0.22em] text-sand-dark">
-                  Flagship Group Sanctuaries
-                </p>
-                <h2 className="font-display text-[28px] font-semibold uppercase tracking-[0.12em] text-teal-deep">
-                  Family Bamboo Villas
-                </h2>
-              </div>
-              <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-                {flagshipUnits.map((c) => {
-                  const av = availability[c.id];
-                  return (
-                    <CottageCard
-                      key={c.id}
-                      cottage={c}
-                      startingPrice={getPriceFor(c.id)}
-                      availabilityLabel={av ? { isAvailable: av.is_available, reason: av.unavailable_reason } : null}
-                      large
-                    />
-                  );
-                })}
-              </div>
-            </div>
-          )}
+        <div className="grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((c) => {
+            const av = availability[c.id];
+            return (
+              <CottageCard
+                key={c.id}
+                cottage={c}
+                startingPrice={getPriceFor(c.id)}
+                availabilityLabel={av ? { isAvailable: av.is_available, reason: av.unavailable_reason } : null}
+              />
+            );
+          })}
         </div>
       )}
     </div>

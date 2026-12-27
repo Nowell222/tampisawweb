@@ -184,24 +184,24 @@ export function WalkInFlowClient({
 
   if (created) {
     return (
-      <div className="mx-auto max-w-3xl border border-stone-line bg-white p-8 sm:p-10 space-y-6">
+      <div className="mx-auto max-w-3xl rounded-2xl border border-stone-line bg-white p-8 sm:p-10 shadow-xs space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-stone-line pb-5">
           <div>
-            <p className="font-display text-[12px] font-semibold uppercase tracking-[0.22em] text-sand-dark">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-teal-booking">
               Walk-In Queue Reference Issued
             </p>
-            <h2 className="mt-1 font-display text-[34px] font-bold tracking-[0.06em] text-teal-deep">
+            <h2 className="mt-1 font-display text-[32px] font-semibold tracking-tight text-teal-deep">
               {created.reference_no}
             </h2>
-            <p className="mt-1 font-display text-[20px] font-semibold text-teal-booking">
+            <p className="mt-1 font-display text-[20px] font-semibold text-sand">
               Daily Queue Number: #{created.queue_number}
             </p>
           </div>
           <StatusBadge status={created.status} />
         </div>
 
-        {/* Mandatory Clear Notice per Section 5.1 */}
-        <div className="flex items-start gap-3 border border-[#E7CFA1] bg-[#FBF3E4] p-4 text-[13.5px] text-[#7D5211]">
+        {/* Mandatory Clear Notice */}
+        <div className="flex items-start gap-3 rounded-xl border border-[#E7CFA1] bg-[#FBF3E4] p-4 text-[13.5px] text-[#7D5211]">
           <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" />
           <div>
             <strong>Subject to Reception Verification:</strong> This walk-in reference saves your
@@ -212,9 +212,9 @@ export function WalkInFlowClient({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-12 items-center border border-stone-line bg-canvas/40 p-6">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-12 items-center rounded-2xl border border-stone-line bg-canvas/50 p-6">
           <div className="sm:col-span-4 flex justify-center">
-            <div className="border border-stone-line bg-white p-3">
+            <div className="rounded-xl border border-stone-line bg-white p-3">
               <QRCodeSVG value={`tampisaw:walkin:${created.qr_token}`} size={146} />
             </div>
           </div>
@@ -265,8 +265,8 @@ export function WalkInFlowClient({
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 items-start">
       <form onSubmit={handleSubmit} className="lg:col-span-8 space-y-6">
         {/* Representative & Visit Timing */}
-        <div className="border border-stone-line bg-white p-7 space-y-5">
-          <h2 className="font-display text-[22px] font-semibold uppercase tracking-[0.14em] text-teal-deep">
+        <div className="rounded-2xl border border-stone-line bg-white p-7 shadow-xs space-y-5">
+          <h2 className="font-display text-[22px] font-semibold text-teal-deep">
             1. Group Representative &amp; Arrival Window
           </h2>
 
@@ -360,13 +360,13 @@ export function WalkInFlowClient({
         </div>
 
         {/* Guest Category Breakdown (Total strictly derived from counts per Sec. 5.2!) */}
-        <div className="border border-stone-line bg-white p-7 space-y-4">
+        <div className="rounded-2xl border border-stone-line bg-white p-7 shadow-xs space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-[22px] font-semibold uppercase tracking-[0.14em] text-teal-deep">
+            <h2 className="font-display text-[22px] font-semibold text-teal-deep">
               2. Guest Category Breakdown
             </h2>
-            <span className="inline-flex items-center gap-1.5 bg-teal-deep px-3 py-1 text-[12px] font-medium text-white">
-              <Users className="h-3.5 w-3.5 text-sand" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-deep px-3.5 py-1 text-[12px] font-semibold text-white">
+              <Users className="h-3.5 w-3.5 text-emerald-300" />
               Total: {pricing.totalGuests} Guests
             </span>
           </div>
@@ -375,7 +375,7 @@ export function WalkInFlowClient({
             PWD discounts require valid original ID verification at the reception counter.
           </p>
 
-          <div className="divide-y divide-stone-line border border-stone-line">
+          <div className="divide-y divide-stone-line overflow-hidden rounded-xl border border-stone-line">
             {categories.map((cat) => (
               <div key={cat.id} className="flex items-center justify-between p-4">
                 <div>
@@ -390,7 +390,7 @@ export function WalkInFlowClient({
                   <button
                     type="button"
                     onClick={() => adjustCount(cat.code, -1)}
-                    className="flex h-8 w-8 items-center justify-center border border-stone-line hover:border-teal-deep cursor-pointer"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-stone-line hover:border-teal-booking hover:bg-cream cursor-pointer"
                   >
                     <Minus className="h-4 w-4" />
                   </button>
@@ -398,7 +398,7 @@ export function WalkInFlowClient({
                   <button
                     type="button"
                     onClick={() => adjustCount(cat.code, 1)}
-                    className="flex h-8 w-8 items-center justify-center border border-stone-line hover:border-teal-deep cursor-pointer"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-stone-line hover:border-teal-booking hover:bg-cream cursor-pointer"
                   >
                     <Plus className="h-4 w-4" />
                   </button>
@@ -409,8 +409,8 @@ export function WalkInFlowClient({
         </div>
 
         {/* Optional Cottage Preference & Notes */}
-        <div className="border border-stone-line bg-white p-7 space-y-4">
-          <h2 className="font-display text-[22px] font-semibold uppercase tracking-[0.14em] text-teal-deep">
+        <div className="rounded-2xl border border-stone-line bg-white p-7 shadow-xs space-y-4">
+          <h2 className="font-display text-[22px] font-semibold text-teal-deep">
             3. Optional Cottage Preference &amp; Notes
           </h2>
 
@@ -447,12 +447,12 @@ export function WalkInFlowClient({
             />
           </div>
 
-          <label className="flex items-start gap-3 border border-stone-line bg-cream/60 p-4 text-[13.5px] cursor-pointer">
+          <label className="flex items-start gap-3 rounded-xl border border-stone-line bg-cream/70 p-4 text-[13.5px] cursor-pointer">
             <input
               type="checkbox"
               checked={policyAgreed}
               onChange={(e) => setPolicyAgreed(e.target.checked)}
-              className="mt-1 accent-teal-deep h-4 w-4"
+              className="mt-1 accent-teal-booking h-4 w-4"
             />
             <span>
               I acknowledge the natural-water pool safety rules and understand that this walk-in
@@ -462,7 +462,7 @@ export function WalkInFlowClient({
           </label>
 
           {error && (
-            <div className="border border-[#E8BEBE] bg-[#FBEAEA] p-4 text-[13.5px] text-[#8B2C2C]">
+            <div className="rounded-xl border border-[#E8BEBE] bg-[#FBEAEA] p-4 text-[13.5px] text-[#8B2C2C]">
               {error}
             </div>
           )}
@@ -474,16 +474,16 @@ export function WalkInFlowClient({
       </form>
 
       {/* Right Column: Live Estimated Fee Breakdown */}
-      <aside className="lg:col-span-4 lg:sticky lg:top-[128px] space-y-5">
-        <div className="border border-stone-line bg-white">
-          <div className="border-b border-stone-line bg-teal-deep px-6 py-4 text-white">
-            <span className="font-display text-[12px] font-semibold uppercase tracking-[0.18em] text-sand">
+      <aside className="lg:col-span-4 lg:sticky lg:top-[96px] space-y-5">
+        <div className="overflow-hidden rounded-2xl border border-stone-line bg-white shadow-sm">
+          <div className="bg-teal-deep px-6 py-5 text-white">
+            <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-emerald-300">
               Estimated Walk-In Quote
             </span>
-            <p className="mt-1 font-display text-[28px] font-semibold">
+            <p className="mt-1.5 font-display text-[30px] font-semibold leading-none">
               {formatPHP(pricing.totalAmount)}
             </p>
-            <p className="text-[11.5px] text-white/75">
+            <p className="mt-1.5 text-[12px] text-white/75">
               {pricing.seasonLabel} · Subject to Staff Verification
             </p>
           </div>
@@ -520,8 +520,8 @@ export function WalkInFlowClient({
               <span>{formatPHP(pricing.totalAmount)}</span>
             </div>
 
-            <div className="flex items-start gap-2 border border-stone-line bg-canvas/50 p-3.5 text-[12.5px] text-teal-deep/75">
-              <Info className="h-4 w-4 text-sand-dark shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2 rounded-xl border border-stone-line bg-canvas/60 p-3.5 text-[12.5px] text-teal-deep/75">
+              <Info className="h-4 w-4 text-teal-booking shrink-0 mt-0.5" />
               <span>
                 Want a <strong>guaranteed cottage</strong>? Use{' '}
                 <Link href="/reserve" className="font-semibold text-teal-booking underline">
@@ -533,9 +533,9 @@ export function WalkInFlowClient({
           </div>
         </div>
 
-        <div className="border border-stone-line bg-white p-5 text-[13px] text-teal-deep/80 space-y-2">
-          <div className="flex items-center gap-2 font-display text-[13px] font-semibold uppercase tracking-[0.14em] text-teal-deep">
-            <Clock className="h-4 w-4 text-sand-dark" /> What Happens at Reception
+        <div className="rounded-2xl border border-stone-line bg-white p-5 shadow-xs text-[13px] text-teal-deep/80 space-y-2">
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-teal-deep">
+            <Clock className="h-4 w-4 text-teal-booking" /> What Happens at Reception
           </div>
           <ol className="list-decimal pl-4 space-y-1">
             <li>Show your reference number or QR code at the desk.</li>
