@@ -26,9 +26,23 @@ import {
   XCircle,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { formatPHP } from '@/lib/pricing';
+import {
+  formatGuestCount,
+  formatManilaDateTime,
+  formatManilaTime,
+  formatPaymentMethod,
+  formatPHP,
+} from '@/lib/pricing';
 import { StatusBadge } from '@/components/StatusBadge';
 import { RatesAndPoliciesTabs } from '@/components/RatesAndPoliciesTabs';
+
+function makeRefSuffix(digits: number): string {
+  return Date.now().toString().slice(-digits);
+}
+
+function makeUploadStamp(): number {
+  return Date.now();
+}
 import type {
   AdmissionRateRule,
   Cottage,
@@ -146,6 +160,12 @@ export function GuestPortalClient({
   const pendingPaymentRes = reservations.find((r) => r.status === 'pending_payment') ?? null;
   const nextConfirmedRes =
     reservations.find((r) => r.status === 'confirmed' || r.status === 'checked_in') ?? null;
+  const activeWalkins = walkins.filter((w) =>
+    ['submitted', 'waiting', 'called', 'verifying', 'awaiting_payment'].includes(w.status)
+  );
+  const pastWalkins = walkins.filter(
+    (w) => !['submitted', 'waiting', 'called', 'verifying', 'awaiting_payment'].includes(w.status)
+  );
 
   const featuredCottages = cottages.filter((c) => c.is_featured);
   const showcaseCottages = (featuredCottages.length >= 3 ? featuredCottages : cottages).slice(0, 3);
@@ -182,7 +202,7 @@ export function GuestPortalClient({
     let proofUrl = '';
     if (proofFile) {
       const ext = proofFile.name.split('.').pop() || 'png';
-      const storagePath = `${initialProfile.id}/${res.booking_ref}-${Date.now()}.${ext}`;
+      const storagePath = `${initialProfile.id}/${res.booking_ref}-${makeUploadStamp()}.${ext}`;
       const { error: upErr } = await supabase.storage
         .from('payment-proofs')
         .upload(storagePath, proofFile, { upsert: true });
@@ -194,7 +214,7 @@ export function GuestPortalClient({
       proofUrl = storagePath;
     }
 
-    const txNo = `PAY-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}`;
+    const txNo = `PAY-${new Date().getFullYear()}-${makeRefSuffix(6)}`;
     const amt = Number(payAmount) || Number(res.deposit_required);
 
     const { data: newPay, error: payErr } = await supabase
@@ -221,11 +241,15 @@ export function GuestPortalClient({
 
     await supabase
       .from('reservations')
-      .update({ status: 'payment_verification' })
+      .update({ status: 'payment_verification', payment_status: 'for_verification' })
       .eq('id', res.id);
 
     setReservations((prev) =>
-      prev.map((r) => (r.id === res.id ? { ...r, status: 'payment_verification' } : r))
+      prev.map((r) =>
+        r.id === res.id
+          ? { ...r, status: 'payment_verification', payment_status: 'for_verification' }
+          : r
+      )
     );
     if (newPay) setPayments((prev) => [newPay as Payment, ...prev]);
     setUploadingResId(null);
@@ -435,7 +459,7 @@ export function GuestPortalClient({
                           {cottageById(pendingPaymentRes.cottage_id)?.name ?? 'Cottage'} ·{' '}
                           {pendingPaymentRes.visit_date}
                           {pendingPaymentRes.hold_expires_at
-                            ? ` · Until ${new Date(pendingPaymentRes.hold_expires_at).toLocaleTimeString()}`
+                            ? ` · Until ${formatManilaTime(pendingPaymentRes.hold_expires_at)}`
                             : ''}
                         </p>
                       </div>
@@ -458,7 +482,9 @@ export function GuestPortalClient({
                       <CheckCircle2 className="h-5 w-5 text-emerald-300 shrink-0 mt-0.5" />
                       <div>
                         <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-emerald-200">
-                          Confirmed Stay
+                          {nextConfirmedRes.status === 'checked_in'
+                            ? 'Currently Checked In'
+                            : 'Confirmed Stay'}
                         </p>
                         <p className="font-semibold text-white">
                           {cottageById(nextConfirmedRes.cottage_id)?.name ?? 'Cottage'} ·{' '}
@@ -467,7 +493,7 @@ export function GuestPortalClient({
                         <p className="text-[12px] text-white/80">
                           {nextConfirmedRes.booking_ref} ·{' '}
                           {sessionById(nextConfirmedRes.session_id)?.name} ·{' '}
-                          {nextConfirmedRes.total_guests} guests
+                          {formatGuestCount(nextConfirmedRes.total_guests)}
                         </p>
                       </div>
                     </div>
@@ -503,6 +529,53 @@ export function GuestPortalClient({
               >
                 Update →
               </button>
+            </div>
+          )}
+
+          {/* Active Walk-In Queue Alert Strip (live status updates from reception!) */}
+          {activeWalkins.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="font-display text-[20px] font-semibold text-teal-deep">
+                  Active Walk-In Queue
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => switchTab('reservations')}
+                  className="text-[13px] font-semibold text-teal-booking hover:underline cursor-pointer"
+                >
+                  Manage Queue →
+                </button>
+              </div>
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {activeWalkins.map((w) => (
+                  <div
+                    key={w.id}
+                    className={`rounded-2xl border p-4 sm:p-5 shadow-xs space-y-2 ${
+                      w.status === 'called'
+                        ? 'border-sand bg-[#FDF1EB]'
+                        : 'border-stone-line bg-white'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-teal-booking">
+                          Queue #{w.queue_number} · {w.reference_no}
+                        </p>
+                        <p className="mt-0.5 font-display text-[19px] font-semibold text-teal-deep">
+                          {w.status === 'called'
+                            ? 'Please Proceed to Reception!'
+                            : sessionById(w.session_id)?.name ?? 'Walk-In Session'}
+                        </p>
+                        <p className="text-[12.5px] text-teal-deep/75">
+                          {w.visit_date} · {w.arrival_window} · {formatGuestCount(w.total_guests)}
+                        </p>
+                      </div>
+                      <StatusBadge status={w.status} />
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 
@@ -638,7 +711,7 @@ export function GuestPortalClient({
                             {cottage?.name ?? `Cottage #${res.cottage_id}`}
                           </p>
                           <p className="text-[12.5px] text-teal-deep/70">
-                            {res.visit_date} · {session?.name} · {res.total_guests} guests
+                            {res.visit_date} · {session?.name} · {formatGuestCount(res.total_guests)}
                           </p>
                         </div>
                         <StatusBadge status={res.status} className="!py-0.5" />
@@ -752,7 +825,7 @@ export function GuestPortalClient({
                           {cottage?.name ?? `Cottage #${res.cottage_id}`} ({cottage?.code})
                         </h3>
                         <p className="text-[13.5px] text-teal-deep/75">
-                          {res.visit_date} · {session?.name} · {res.total_guests} guests
+                          {res.visit_date} · {session?.name} · {formatGuestCount(res.total_guests)}
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-2">
@@ -780,7 +853,7 @@ export function GuestPortalClient({
                         </p>
                         {res.status === 'pending_payment' && res.hold_expires_at && (
                           <p className="text-[12.5px] text-[#7D5211]">
-                            Hold expires at: {new Date(res.hold_expires_at).toLocaleTimeString()}
+                            Hold expires at: {formatManilaTime(res.hold_expires_at)}
                           </p>
                         )}
                       </div>
@@ -883,11 +956,56 @@ export function GuestPortalClient({
               })}
             </div>
           )}
+          {activeWalkins.length > 0 && (
+            <div className="space-y-4 border-t border-stone-line pt-6">
+              <h3 className="font-display text-[22px] font-semibold text-teal-deep">
+                Active Walk-In Queue Passes ({activeWalkins.length})
+              </h3>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {activeWalkins.map((w) => (
+                  <div
+                    key={w.id}
+                    className={`rounded-2xl border p-5 shadow-xs space-y-3 ${
+                      w.status === 'called'
+                        ? 'border-sand bg-[#FDF1EB]'
+                        : 'border-stone-line bg-white'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <span className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-teal-booking">
+                          Queue #{w.queue_number} · {w.reference_no}
+                        </span>
+                        <p className="mt-0.5 text-[14px] font-semibold text-teal-deep">
+                          {w.status === 'called'
+                            ? 'Called — Please proceed to Reception Desk'
+                            : `${w.visit_date} · ${w.arrival_window}`}
+                        </p>
+                      </div>
+                      <StatusBadge status={w.status} />
+                    </div>
+                    <div className="flex items-center justify-between text-[13px] text-teal-deep/80">
+                      <span>
+                        {formatGuestCount(w.total_guests)} · {sessionById(w.session_id)?.name}
+                      </span>
+                      <strong>{formatPHP(Number(w.estimated_total))}</strong>
+                    </div>
+                    {['submitted', 'waiting'].includes(w.status) && (
+                      <button
+                        type="button"
+                        onClick={() => handleCancelWalkin(w.id)}
+                        className="text-[12px] font-semibold text-[#8B2C2C] hover:underline cursor-pointer"
+                      >
+                        Cancel Queue Pass
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
-
-      {/* ================================================================= */}
-      {/* TAB 2: VISIT HISTORY (+ LEGACY WALK-INS ONLY IF PRESENT)          */}
       {/* ================================================================= */}
       {tab === 'visits' && (
         <div className="space-y-8">
@@ -950,7 +1068,7 @@ export function GuestPortalClient({
                           </div>
                           <div>
                             <span className="block text-[11px] text-teal-deep/55">Guests</span>
-                            <strong>{v.total_guests} guests</strong>
+                            <strong>{formatGuestCount(v.total_guests)}</strong>
                           </div>
                           <div>
                             <span className="block text-[11px] text-teal-deep/55">Total Paid</span>
@@ -973,13 +1091,13 @@ export function GuestPortalClient({
             )}
           </div>
 
-          {walkins.length > 0 && (
+          {pastWalkins.length > 0 && (
             <div className="space-y-4 border-t border-stone-line pt-6">
               <h3 className="font-display text-[20px] font-semibold text-teal-deep">
-                Past Walk-In Queue Passes ({walkins.length})
+                Past Walk-In Queue Passes ({pastWalkins.length})
               </h3>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {walkins.map((w) => (
+                {pastWalkins.map((w) => (
                   <div
                     key={w.id}
                     className="rounded-2xl border border-stone-line bg-white p-5 shadow-xs space-y-3"
@@ -997,19 +1115,10 @@ export function GuestPortalClient({
                     </div>
                     <div className="flex items-center justify-between text-[13px] text-teal-deep/80">
                       <span>
-                        {w.total_guests} guests · {sessionById(w.session_id)?.name}
+                        {formatGuestCount(w.total_guests)} · {sessionById(w.session_id)?.name}
                       </span>
                       <strong>{formatPHP(Number(w.estimated_total))}</strong>
                     </div>
-                    {['submitted', 'waiting'].includes(w.status) && (
-                      <button
-                        type="button"
-                        onClick={() => handleCancelWalkin(w.id)}
-                        className="text-[12px] font-semibold text-[#8B2C2C] hover:underline cursor-pointer"
-                      >
-                        Cancel Queue Pass
-                      </button>
-                    )}
                   </div>
                 ))}
               </div>
@@ -1045,7 +1154,7 @@ export function GuestPortalClient({
                       <div>
                         <p className="font-semibold text-teal-deep">{p.transaction_no}</p>
                         <p className="text-[12px] text-teal-deep/60">
-                          {new Date(p.created_at).toLocaleString()}
+                          {formatManilaDateTime(p.created_at)}
                         </p>
                       </div>
                       <StatusBadge status={p.status} />
@@ -1102,7 +1211,7 @@ export function GuestPortalClient({
                     return (
                       <tr key={p.id} className="hover:bg-cream/40">
                         <td className="p-3.5 font-semibold">{p.transaction_no}</td>
-                        <td className="p-3.5">{new Date(p.created_at).toLocaleString()}</td>
+                        <td className="p-3.5">{formatManilaDateTime(p.created_at)}</td>
                         <td className="p-3.5 uppercase">
                           {p.method.replace('_', ' ')}
                           {p.provider_reference ? ` · ${p.provider_reference}` : ''}
@@ -1144,7 +1253,7 @@ export function GuestPortalClient({
                   </h3>
                   <p className="text-[13px] text-teal-deep/65">
                     {settings.resort_name} · Issued{' '}
-                    {new Date(activeReceipt.issued_at).toLocaleString()}
+                    {formatManilaDateTime(activeReceipt.issued_at)}
                   </p>
                 </div>
                 <div className="no-print flex gap-2">
@@ -1171,9 +1280,10 @@ export function GuestPortalClient({
                     return null;
                   }
                   const label = key.replaceAll('_', ' ');
-                  const display =
-                    typeof value === 'number' &&
-                    /(amount|total|balance|paid|subtotal|fee)/i.test(key)
+                  const display = /(method)/i.test(key)
+                    ? formatPaymentMethod(String(value))
+                    : typeof value === 'number' &&
+                        /(amount|total|balance|paid|subtotal|fee)/i.test(key)
                       ? formatPHP(value)
                       : String(value);
                   return (
@@ -1233,7 +1343,7 @@ export function GuestPortalClient({
                     <h3 className="font-semibold text-teal-deep">{n.title}</h3>
                     <p className="mt-1 text-[13.5px] text-teal-deep/80">{n.message}</p>
                     <p className="mt-1 text-[11.5px] text-teal-deep/55">
-                      {new Date(n.created_at).toLocaleString()}
+                      {formatManilaDateTime(n.created_at)}
                     </p>
                   </div>
                   {!n.is_read && (
@@ -1430,7 +1540,7 @@ export function GuestPortalClient({
               </div>
               <div>
                 <span className="block text-[11px] text-teal-deep/55">Group Size</span>
-                <strong>{passTarget.total_guests} guests</strong>
+                <strong>{formatGuestCount(passTarget.total_guests)}</strong>
               </div>
               <div>
                 <span className="block text-[11px] text-teal-deep/55">Cottage</span>

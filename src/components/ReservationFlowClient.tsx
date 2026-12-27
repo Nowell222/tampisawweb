@@ -26,6 +26,7 @@ import { createClient } from '@/lib/supabase/client';
 import {
   calculateResortPricing,
   findApplicableCottageRate,
+  formatGuestCount,
   formatPHP,
   formatTime12h,
   getTodayManilaISO,
@@ -374,7 +375,7 @@ export function ReservationFlowClient({
 
     await supabase
       .from('reservations')
-      .update({ status: 'payment_verification' })
+      .update({ status: 'payment_verification', payment_status: 'for_verification' })
       .eq('id', createdRes.id);
 
     setCreatedRes((prev) =>
@@ -1056,7 +1057,7 @@ export function ReservationFlowClient({
                       <strong>Cottage:</strong> {pricing.cottageLine?.name} ({pricing.cottageLine?.code})
                     </p>
                     <p>
-                      <strong>Group Size:</strong> {createdRes.total_guests} guests
+                      <strong>Group Size:</strong> {formatGuestCount(createdRes.total_guests)}
                     </p>
                     <p className="text-[12px] text-teal-deep/65 pt-1">
                       QR encodes an opaque reference token only (zero personal details stored in QR).

@@ -26,6 +26,7 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import {
   calculateResortPricing,
+  formatManilaDateTime,
   formatPHP,
   getTodayManilaISO,
 } from '@/lib/pricing';
@@ -52,6 +53,7 @@ import type {
   SpecialDate,
   TimeSession,
   Visit,
+  WalkinSubmission,
 } from '@/types/resort';
 
 interface InquiryRow {
@@ -79,6 +81,7 @@ interface AdminPortalClientProps {
   inquiries: InquiryRow[];
   profiles: Profile[];
   reservations: Reservation[];
+  walkins?: WalkinSubmission[];
   visits: Visit[];
   payments: Payment[];
   auditLogs: AuditLog[];
@@ -138,6 +141,7 @@ export function AdminPortalClient({
   inquiries: initialInquiries,
   profiles: initialProfiles,
   reservations,
+  walkins = [],
   visits,
   payments,
   auditLogs: initialAuditLogs,
@@ -194,11 +198,13 @@ export function AdminPortalClient({
   const [annBody, setAnnBody] = useState('');
   const [annSeverity, setAnnSeverity] = useState<'info' | 'advisory' | 'closure'>('info');
 
-  // Report date range
+  // Report date range (deterministic initial timestamp prevents SSR/client hydration mismatch #418)
   const [reportScope, setReportScope] = useState<'all' | 'today'>('all');
   const [exportingExcel, setExportingExcel] = useState(false);
-  const [reportGeneratedAt, setReportGeneratedAt] = useState(() => new Date().toISOString());
   const today = getTodayManilaISO();
+  const [reportGeneratedAt, setReportGeneratedAt] = useState(
+    () => initialSettings.updated_at || `${today}T00:00:00+08:00`
+  );
 
   async function recordAudit(
     action: string,
@@ -228,14 +234,26 @@ export function AdminPortalClient({
   }
 
   // Report Calculations (Sec. 14)
-  const scopedVisits = reportScope === 'today' ? visits.filter((v) => v.visit_date === today) : visits;
-  const scopedReservations =
-    reportScope === 'today' ? reservations.filter((r) => r.visit_date === today) : reservations;
-  const scopedPaidPayments = payments.filter((p) => {
-    if (p.status !== 'paid') return false;
-    if (reportScope === 'today') return p.created_at.slice(0, 10) === today;
-    return true;
-  });
+  const scopedVisits = useMemo(
+    () => (reportScope === 'today' ? visits.filter((v) => v.visit_date === today) : visits),
+    [reportScope, visits, today]
+  );
+  const scopedReservations = useMemo(
+    () =>
+      reportScope === 'today'
+        ? reservations.filter((r) => r.visit_date === today)
+        : reservations,
+    [reportScope, reservations, today]
+  );
+  const scopedPaidPayments = useMemo(
+    () =>
+      payments.filter((p) => {
+        if (p.status !== 'paid') return false;
+        if (reportScope === 'today') return p.created_at.slice(0, 10) === today;
+        return true;
+      }),
+    [reportScope, payments, today]
+  );
 
   const totalRevenue = scopedPaidPayments.reduce((s, p) => s + Number(p.amount), 0);
   const admissionRev = scopedVisits.reduce((s, v) => s + Number(v.admission_subtotal), 0);
@@ -253,7 +271,11 @@ export function AdminPortalClient({
   const cottageStats = useMemo(() => {
     return cottages.map((c) => {
       const cVisits = scopedVisits.filter((v) => v.cottage_id === c.id);
-      const cRes = scopedReservations.filter((r) => r.cottage_id === c.id);
+      const cRes = scopedReservations.filter(
+        (r) =>
+          r.cottage_id === c.id &&
+          ['confirmed', 'checked_in', 'completed'].includes(r.status)
+      );
       const rev = cVisits.reduce((s, v) => s + Number(v.cottage_subtotal), 0);
       return { cottage: c, visitsCount: cVisits.length, reservationsCount: cRes.length, revenue: rev };
     });
@@ -545,10 +567,17 @@ export function AdminPortalClient({
   // Executive Dashboard Metrics
   const firstName = (adminProfile.full_name || adminProfile.email || 'Manager').split(' ')[0];
   const newInquiriesCount = inquiries.filter((i) => i.status === 'new').length;
-  const liveAdmittedGuests = visits
-    .filter((v) => v.status === 'admitted')
-    .reduce((sum, v) => sum + Number(v.total_guests), 0);
-  const availableCottagesCount = cottages.filter((c) => c.status === 'available').length;
+  const liveAdmittedVisits = visits.filter((v) => v.status === 'admitted');
+  const liveAdmittedGuests = liveAdmittedVisits.reduce((sum, v) => sum + Number(v.total_guests), 0);
+  const occupiedCottageIds = new Set(
+    liveAdmittedVisits.map((v) => v.cottage_id).filter((id): id is number => id !== null)
+  );
+  const availableCottagesCount = cottages.filter(
+    (c) => c.status === 'available' && !occupiedCottageIds.has(c.id)
+  ).length;
+  const waitingWalkinsCount = walkins.filter((w) =>
+    ['submitted', 'waiting', 'called', 'verifying', 'awaiting_payment'].includes(w.status)
+  ).length;
   const todayRevenue = payments
     .filter((p) => p.status === 'paid' && p.created_at.slice(0, 10) === today)
     .reduce((s, p) => s + Number(p.amount), 0);
@@ -564,9 +593,11 @@ export function AdminPortalClient({
   const pendingProofsCount = payments.filter((p) => p.status === 'for_verification').length;
   const allAdmissionRev = visits.reduce((s, v) => s + Number(v.admission_subtotal), 0);
   const allCottageRev = visits.reduce((s, v) => s + Number(v.cottage_subtotal), 0);
-  const combinedSplitTotal = allAdmissionRev + allCottageRev || 1;
-  const admissionSharePct = Math.round((allAdmissionRev / combinedSplitTotal) * 100);
-  const cottageSharePct = 100 - admissionSharePct;
+  const combinedSplitTotal = allAdmissionRev + allCottageRev;
+  const admissionSharePct =
+    combinedSplitTotal > 0 ? Math.round((allAdmissionRev / combinedSplitTotal) * 100) : 0;
+  const cottageSharePct =
+    combinedSplitTotal > 0 ? 100 - admissionSharePct : 0;
 
   const isRatesGroup = tab === 'pricing' || tab === 'inventory';
   const isResortGroup = tab === 'settings' || tab === 'cms';
@@ -781,6 +812,11 @@ export function AdminPortalClient({
                           /{cottages.length}
                         </span>
                       </p>
+                      {occupiedCottageIds.size > 0 && (
+                        <p className="text-[10.5px] text-emerald-200/80">
+                          {occupiedCottageIds.size} occupied now
+                        </p>
+                      )}
                     </div>
 
                     <div className="flex lg:justify-end">
@@ -816,17 +852,22 @@ export function AdminPortalClient({
               </button>
 
               <Link
-                href="/staff?tab=reservations"
+                href={waitingWalkinsCount > 0 && pendingProofsCount === 0 ? '/staff?tab=queue' : '/staff?tab=reservations'}
                 className="rounded-2xl border border-stone-line bg-white p-4 text-left shadow-xs hover:border-teal-booking transition"
               >
                 <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-deep/60">
-                  Reservations
+                  Bookings &amp; Queue
                 </span>
                 <p className="mt-1 font-display text-[28px] font-semibold text-teal-booking">
                   {activeReservationsCount}
+                  {waitingWalkinsCount > 0 && (
+                    <span className="ml-1.5 text-[14px] font-semibold text-sand">
+                      +{waitingWalkinsCount} queue
+                    </span>
+                  )}
                 </p>
                 <p className="text-[12px] text-teal-deep/60">
-                  {pendingProofsCount} proof{pendingProofsCount === 1 ? '' : 's'} awaiting desk
+                  {pendingProofsCount} proof{pendingProofsCount === 1 ? '' : 's'} · {waitingWalkinsCount} walk-in{waitingWalkinsCount === 1 ? '' : 's'} waiting
                 </p>
               </Link>
 
@@ -1011,7 +1052,7 @@ export function AdminPortalClient({
                           </p>
                         </div>
                         <span className="text-[11.5px] text-teal-deep/55 whitespace-nowrap shrink-0">
-                          {new Date(log.created_at).toLocaleString()}
+                          {formatManilaDateTime(log.created_at)}
                         </span>
                       </div>
                     ))}
@@ -1117,7 +1158,13 @@ export function AdminPortalClient({
                       <p className="font-semibold text-[14px] text-teal-deep">
                         {row.cottage.name} ({row.cottage.code})
                       </p>
-                      <StatusBadge status={row.cottage.status} />
+                      <StatusBadge
+                        status={
+                          occupiedCottageIds.has(row.cottage.id)
+                            ? 'occupied'
+                            : row.cottage.status
+                        }
+                      />
                     </div>
                     <div className="flex items-center justify-between text-[12.5px] text-teal-deep/75">
                       <span>
@@ -1147,7 +1194,13 @@ export function AdminPortalClient({
                           {row.cottage.name} ({row.cottage.code})
                         </td>
                         <td className="py-2.5">
-                          <StatusBadge status={row.cottage.status} />
+                          <StatusBadge
+                        status={
+                          occupiedCottageIds.has(row.cottage.id)
+                            ? 'occupied'
+                            : row.cottage.status
+                        }
+                      />
                         </td>
                         <td className="py-2.5">{row.reservationsCount}</td>
                         <td className="py-2.5">{row.visitsCount}</td>
@@ -1373,7 +1426,9 @@ export function AdminPortalClient({
                         {c.category} · Max {c.max_capacity} guests
                       </p>
                     </div>
-                    <StatusBadge status={c.status} />
+                    <StatusBadge
+                      status={occupiedCottageIds.has(c.id) ? 'occupied' : c.status}
+                    />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <button
@@ -1418,7 +1473,9 @@ export function AdminPortalClient({
                       </td>
                       <td className="p-3">{c.max_capacity}</td>
                       <td className="p-3">
-                        <StatusBadge status={c.status} />
+                        <StatusBadge
+                          status={occupiedCottageIds.has(c.id) ? 'occupied' : c.status}
+                        />
                       </td>
                       <td className="p-3">
                         <button
@@ -1761,7 +1818,7 @@ export function AdminPortalClient({
                       {log.reason || JSON.stringify(log.new_values ?? {})}
                     </p>
                     <p className="text-[11px] text-teal-deep/55">
-                      {new Date(log.created_at).toLocaleString()}
+                      {formatManilaDateTime(log.created_at)}
                     </p>
                   </div>
                 ))
@@ -1789,7 +1846,7 @@ export function AdminPortalClient({
                   ) : (
                     auditLogs.map((log) => (
                       <tr key={log.id}>
-                        <td className="p-3 whitespace-nowrap">{new Date(log.created_at).toLocaleString()}</td>
+                        <td className="p-3 whitespace-nowrap">{formatManilaDateTime(log.created_at)}</td>
                         <td className="p-3">
                           <span className="font-medium">{log.actor_email || 'System'}</span>
                           <span className="block text-[10.5px] uppercase text-teal-deep/55">{log.actor_role}</span>

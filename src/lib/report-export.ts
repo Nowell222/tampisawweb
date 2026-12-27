@@ -239,10 +239,14 @@ export function buildOperationsReport({
     })
   );
 
-  // Cottage utilization summary
+  // Cottage utilization summary (count only confirmed/checked-in/completed bookings)
   const rawCottageRows = cottages.map((c) => {
     const cVisits = scopedVisits.filter((v) => v.cottage_id === c.id);
-    const cRes = scopedReservations.filter((r) => r.cottage_id === c.id);
+    const cRes = scopedReservations.filter(
+      (r) =>
+        r.cottage_id === c.id &&
+        ['confirmed', 'checked_in', 'completed'].includes(r.status)
+    );
     const rev = cVisits.reduce((s, v) => s + Number(v.cottage_subtotal), 0);
     return {
       id: c.id,

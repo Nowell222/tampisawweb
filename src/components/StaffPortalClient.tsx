@@ -29,11 +29,20 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import {
   calculateResortPricing,
+  formatGuestBreakdown,
+  formatGuestCount,
+  formatManilaDateTime,
+  formatManilaTime,
+  formatPaymentMethod,
   formatPHP,
   formatTime12h,
   getTodayManilaISO,
 } from '@/lib/pricing';
 import { StatusBadge } from '@/components/StatusBadge';
+
+function makeRefSuffix(digits: number): string {
+  return Date.now().toString().slice(-digits);
+}
 import {
   PortalAppShell,
   type PortalBottomNavItem,
@@ -159,7 +168,11 @@ export function StaffPortalClient({
   const [mSessionId, setMSessionId] = useState<number>(sessions[0]?.id ?? 1);
   const [mCottageId, setMCottageId] = useState<number | null>(null);
   const [mCounts, setMCounts] = useState<Record<string, number>>({ adult: 2 });
-  const [mPayMethod, setMPayMethod] = useState<PaymentMethod>('cash');
+
+  // Reservation Check-In & Balance Settlement Modal
+  const [checkinTarget, setCheckinTarget] = useState<Reservation | null>(null);
+  const [checkinPayMethod, setCheckinPayMethod] = useState<PaymentMethod>('cash');
+  const [checkinPayRef, setCheckinPayRef] = useState('');
 
   // Checkout Modal
   const [checkoutTarget, setCheckoutTarget] = useState<Visit | null>(null);
@@ -183,6 +196,9 @@ export function StaffPortalClient({
 
   // Live Occupancy KPIs (Strictly from active admitted visits — Acceptance Test #14!)
   const activeVisits = visits.filter((v) => v.status === 'admitted');
+  const occupiedCottageIds = new Set(
+    activeVisits.map((v) => v.cottage_id).filter((id): id is number => id !== null)
+  );
   const currentAdmittedGuests = activeVisits.reduce((sum, v) => sum + Number(v.total_guests), 0);
   const expectedConfirmedGuestsToday = reservations
     .filter((r) => r.visit_date === today && r.status === 'confirmed')
@@ -191,7 +207,9 @@ export function StaffPortalClient({
     ['submitted', 'waiting', 'called', 'verifying', 'awaiting_payment'].includes(w.status)
   ).length;
   const pendingProofsCount = payments.filter((p) => p.status === 'for_verification').length;
-  const availableCottagesCount = cottages.filter((c) => c.status === 'available').length;
+  const availableCottagesCount = cottages.filter(
+    (c) => c.status === 'available' && !occupiedCottageIds.has(c.id)
+  ).length;
   const poolCapPct = Math.min(100, Math.round((currentAdmittedGuests / settings.max_pool_capacity) * 100));
 
   async function logAudit(
@@ -319,13 +337,37 @@ export function StaffPortalClient({
       }
     }
 
+    if (verifyCottageId) {
+      const assignedCottage = cottageById(verifyCottageId);
+      if (
+        assignedCottage &&
+        assignedCottage.strict_capacity &&
+        verifyPricing.capacityHeadcount > assignedCottage.max_capacity &&
+        !verifyCorrectionNote.trim()
+      ) {
+        setBannerMsg({
+          type: 'err',
+          text: `${assignedCottage.name} max capacity is ${assignedCottage.max_capacity} guests. Pick a larger cottage or enter an authorized override reason in the notes.`,
+        });
+        return;
+      }
+      if (assignedCottage && occupiedCottageIds.has(assignedCottage.id)) {
+        setBannerMsg({
+          type: 'err',
+          text: `${assignedCottage.name} (${assignedCottage.code}) is currently occupied. Please select another cottage.`,
+        });
+        return;
+      }
+    }
+
     setBusy(true);
     setBannerMsg(null);
     const supabase = createClient();
 
-    const visitRef = `V-${today.replaceAll('-', '')}-${Date.now().toString().slice(-4)}`;
-    const txNo = `PAY-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}`;
-    const recNo = `ACK-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}`;
+    const stamp = makeRefSuffix(6);
+    const visitRef = `V-${today.replaceAll('-', '')}-${stamp.slice(-4)}`;
+    const txNo = `PAY-${new Date().getFullYear()}-${stamp}`;
+    const recNo = `ACK-${new Date().getFullYear()}-${stamp}`;
 
     // 1. Update walk-in submission with verified counts & correction notes
     await supabase
@@ -378,6 +420,41 @@ export function StaffPortalClient({
       setBusy(false);
       setBannerMsg({ type: 'err', text: visitErr?.message || 'Failed to record admission.' });
       return;
+    }
+
+    // 2b. Lock assigned walk-in cottage slot in cottage_allocations to prevent double-booking!
+    if (verifyCottageId) {
+      const sess = sessionById(verifySessionId);
+      if (sess) {
+        const startAt = new Date(`${verifyTarget.visit_date}T${sess.start_time}+08:00`);
+        const endAt = new Date(`${verifyTarget.visit_date}T${sess.end_time}+08:00`);
+        endAt.setMinutes(endAt.getMinutes() + Number(settings.turnover_buffer_minutes || 0));
+        const slotRange = `[${startAt.toISOString()},${endAt.toISOString()})`;
+        const { error: allocErr } = await supabase.from('cottage_allocations').insert({
+          cottage_id: verifyCottageId,
+          visit_id: visitRow.id,
+          allocation_type: 'walkin',
+          status: 'active',
+          slot_range: slotRange,
+        });
+        if (allocErr) {
+          setBannerMsg({
+            type: 'err',
+            text: `Admitted guest, but cottage slot lock returned: ${allocErr.message}`,
+          });
+        }
+      }
+    }
+
+    // 2c. Notify guest account if linked
+    if (verifyTarget.user_id) {
+      await supabase.from('notifications').insert({
+        user_id: verifyTarget.user_id,
+        title: `Walk-In Admitted (${verifyTarget.reference_no})`,
+        message: `Welcome to ${settings.resort_name}! Your group (${formatGuestCount(verifyPricing.totalGuests)}) has been admitted.`,
+        type: 'success',
+        related_ref: verifyTarget.reference_no,
+      });
     }
 
     // 3. Record payment
@@ -460,7 +537,7 @@ export function StaffPortalClient({
     setBusy(false);
     setBannerMsg({
       type: 'ok',
-      text: `Admitted ${verifyTarget.representative_name} (${verifyPricing.totalGuests} guests). Acknowledgement ${recNo} issued.`,
+      text: `Admitted ${verifyTarget.representative_name} (${formatGuestCount(verifyPricing.totalGuests)}). Acknowledgement ${recNo} issued.`,
     });
     router.refresh();
   }
@@ -497,9 +574,10 @@ export function StaffPortalClient({
     setManualOpen(false);
     setMName('');
     setMPhone('');
+    setMCounts({ adult: 2 });
+    setMCottageId(null);
     setBusy(false);
     openVerifyDrawer(createdSub);
-    setVerifyPayMethod(mPayMethod);
     setBannerMsg({
       type: 'ok',
       text: `Manual walk-in ${createdSub.reference_no} created. Confirm payment below to complete admission.`,
@@ -565,7 +643,7 @@ export function StaffPortalClient({
         .eq('reservation_id', res.id)
         .eq('status', 'active');
 
-      const recNo = `ACK-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}`;
+      const recNo = `ACK-${new Date().getFullYear()}-${makeRefSuffix(6)}`;
       const { data: recRow } = await supabase
         .from('receipts')
         .insert({
@@ -611,7 +689,11 @@ export function StaffPortalClient({
             : r
         )
       );
-      setPayments((prev) => prev.map((p) => (p.id === pay.id ? { ...p, status: 'paid' } : p)));
+      setPayments((prev) =>
+        prev.map((p) =>
+          p.id === pay.id ? { ...p, status: 'paid', shift_id: activeShift?.id ?? null } : p
+        )
+      );
       setBannerMsg({ type: 'ok', text: `Verified payment & confirmed reservation ${res.booking_ref}.` });
     } else {
       await supabase
@@ -651,12 +733,22 @@ export function StaffPortalClient({
     router.refresh();
   }
 
-  async function handleCheckInReservation(res: Reservation) {
+  function openCheckInModal(res: Reservation) {
+    setCheckinTarget(res);
+    setCheckinPayMethod('cash');
+    setCheckinPayRef('');
+  }
+
+  async function handleConfirmCheckIn(e: React.FormEvent) {
+    e.preventDefault();
+    if (!checkinTarget) return;
+    const res = checkinTarget;
     setBusy(true);
     setBannerMsg(null);
     const supabase = createClient();
 
-    const visitRef = `V-${today.replaceAll('-', '')}-${Date.now().toString().slice(-4)}`;
+    const stamp = makeRefSuffix(6);
+    const visitRef = `V-${today.replaceAll('-', '')}-${stamp.slice(-4)}`;
     const balance = Number(res.balance_due);
 
     const { data: visitRow, error: vErr } = await supabase
@@ -693,8 +785,10 @@ export function StaffPortalClient({
       return;
     }
 
+    let issuedRecNo: string | null = null;
     if (balance > 0) {
-      const txNo = `PAY-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}`;
+      const txNo = `PAY-${new Date().getFullYear()}-${stamp}`;
+      const recNo = `ACK-${new Date().getFullYear()}-${stamp}`;
       const { data: payRow } = await supabase
         .from('payments')
         .insert({
@@ -703,7 +797,8 @@ export function StaffPortalClient({
           visit_id: visitRow.id,
           user_id: res.user_id,
           amount: balance,
-          method: 'cash',
+          method: checkinPayMethod,
+          provider_reference: checkinPayRef.trim(),
           status: 'paid',
           recorded_by: staffProfile.id,
           verified_by: staffProfile.id,
@@ -713,7 +808,40 @@ export function StaffPortalClient({
         })
         .select('*')
         .single();
-      if (payRow) setPayments((prev) => [payRow as Payment, ...prev]);
+      if (payRow) {
+        setPayments((prev) => [payRow as Payment, ...prev]);
+        const { data: recRow } = await supabase
+          .from('receipts')
+          .insert({
+            receipt_no: recNo,
+            payment_id: payRow.id,
+            reservation_id: res.id,
+            visit_id: visitRow.id,
+            issued_by: staffProfile.id,
+            snapshot: {
+              document_type: 'System Payment Acknowledgement (Non-BIR Reference)',
+              resort: settings.resort_name,
+              booking_ref: res.booking_ref,
+              visit_ref: visitRef,
+              guest_name: res.guest_name,
+              visit_date: res.visit_date,
+              cottage: cottageById(res.cottage_id)?.name ?? 'None',
+              balance_collected: balance,
+              total_reservation: Number(res.total_amount),
+              remaining_balance: 0,
+              payment_method: checkinPayMethod,
+              provider_ref: checkinPayRef.trim() || '—',
+              staff: staffProfile.full_name || staffProfile.email,
+            },
+          })
+          .select('*')
+          .single();
+        if (recRow) {
+          issuedRecNo = recNo;
+          setReceipts((prev) => [recRow as Receipt, ...prev]);
+          setPrintReceipt(recRow as Receipt);
+        }
+      }
     }
 
     await supabase
@@ -727,7 +855,17 @@ export function StaffPortalClient({
       })
       .eq('id', res.id);
 
-    await logAudit('RESERVATION_CHECKED_IN', 'reservations', res.id, { status: res.status }, { status: 'checked_in', visit_ref: visitRef });
+    if (res.user_id) {
+      await supabase.from('notifications').insert({
+        user_id: res.user_id,
+        title: `Checked In (${res.booking_ref})`,
+        message: `Welcome to ${settings.resort_name}! Your group (${formatGuestCount(res.total_guests)}) is checked in${balance > 0 ? ` and remaining balance of ${formatPHP(balance)} has been settled` : ''}.`,
+        type: 'success',
+        related_ref: res.booking_ref,
+      });
+    }
+
+    await logAudit('RESERVATION_CHECKED_IN', 'reservations', res.id, { status: res.status }, { status: 'checked_in', visit_ref: visitRef, balance_method: balance > 0 ? checkinPayMethod : 'none' });
 
     setReservations((prev) =>
       prev.map((r) =>
@@ -735,8 +873,12 @@ export function StaffPortalClient({
       )
     );
     setVisits((prev) => [visitRow as Visit, ...prev]);
+    setCheckinTarget(null);
     setBusy(false);
-    setBannerMsg({ type: 'ok', text: `Checked in ${res.guest_name} (${res.booking_ref}). Live occupancy updated.` });
+    setBannerMsg({
+      type: 'ok',
+      text: `Checked in ${res.guest_name} (${res.booking_ref})${issuedRecNo ? `. Receipt ${issuedRecNo} issued.` : '.'}`,
+    });
     router.refresh();
   }
 
@@ -795,7 +937,7 @@ export function StaffPortalClient({
       .eq('id', checkoutTarget.id);
 
     if (ot > 0) {
-      const txNo = `PAY-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}`;
+      const txNo = `PAY-${new Date().getFullYear()}-${makeRefSuffix(6)}`;
       const { data: otPay } = await supabase
         .from('payments')
         .insert({
@@ -824,8 +966,16 @@ export function StaffPortalClient({
       await supabase
         .from('cottage_allocations')
         .update({ status: 'released' })
-        .eq('reservation_id', checkoutTarget.reservation_id);
+        .eq('reservation_id', checkoutTarget.reservation_id)
+        .eq('status', 'active');
     }
+
+    // Release any walk-in cottage allocation linked directly to this visit
+    await supabase
+      .from('cottage_allocations')
+      .update({ status: 'released' })
+      .eq('visit_id', checkoutTarget.id)
+      .eq('status', 'active');
 
     // Sec. 7.5 & Acceptance Test #15: Move cottage into Cleaning turnover status!
     if (checkoutTarget.cottage_id) {
@@ -1337,7 +1487,7 @@ export function StaffPortalClient({
                               #{w.queue_number} · {w.representative_name}
                             </p>
                             <p className="text-[12px] text-teal-deep/65">
-                              {w.total_guests} guests · {sessionById(w.session_id)?.name} ·{' '}
+                              {formatGuestCount(w.total_guests)} · {sessionById(w.session_id)?.name} ·{' '}
                               {formatPHP(Number(w.estimated_total))}
                             </p>
                           </div>
@@ -1398,15 +1548,11 @@ export function StaffPortalClient({
                             {v.guest_name}
                           </p>
                           <p className="text-[12px] text-teal-deep/65">
-                            {v.total_guests} guests ·{' '}
+                            {formatGuestCount(v.total_guests)} ·{' '}
                             {v.cottage_id
                               ? `${cottageById(v.cottage_id)?.code}`
                               : 'General Admission'}{' '}
-                            · In{' '}
-                            {new Date(v.actual_checkin_at).toLocaleTimeString([], {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
+                            · In {formatManilaTime(v.actual_checkin_at)}
                           </p>
                         </div>
                         <button
@@ -1497,7 +1643,7 @@ export function StaffPortalClient({
 
                   <div className="flex items-center justify-between rounded-xl bg-canvas/65 px-3 py-2 text-[13px]">
                     <span>
-                      <strong>{w.total_guests} guests</strong>
+                      <strong>{formatGuestCount(w.total_guests)}</strong>
                       {w.preferred_cottage_id
                         ? ` · Pref: ${cottageById(w.preferred_cottage_id)?.code}`
                         : ''}
@@ -1575,7 +1721,7 @@ export function StaffPortalClient({
                       </span>
                     </td>
                     <td className="p-3.5">
-                      <strong>{w.total_guests} guests</strong>
+                      <strong>{formatGuestCount(w.total_guests)}</strong>
                       {w.preferred_cottage_id && (
                         <span className="block text-[12px] text-teal-booking">
                           Pref: {cottageById(w.preferred_cottage_id)?.code}
@@ -1647,8 +1793,13 @@ export function StaffPortalClient({
                         {res.guest_name} · {cottage?.name} ({cottage?.code})
                       </h3>
                       <p className="text-[13px] text-teal-deep/70">
-                        {res.visit_date} · {session?.name} · {res.total_guests} guests · {res.guest_phone}
+                        {res.visit_date} · {session?.name} · {formatGuestCount(res.total_guests)} · {res.guest_phone}
                       </p>
+                      {formatGuestBreakdown(res.guest_breakdown, categories) && (
+                        <p className="mt-1 inline-flex items-center rounded-lg bg-cream px-2.5 py-0.5 text-[12px] font-semibold text-teal-deep">
+                          Breakdown: {formatGuestBreakdown(res.guest_breakdown, categories)}
+                        </p>
+                      )}
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <StatusBadge status={res.status} />
@@ -1677,7 +1828,7 @@ export function StaffPortalClient({
                         <button
                           type="button"
                           disabled={busy}
-                          onClick={() => handleCheckInReservation(res)}
+                          onClick={() => openCheckInModal(res)}
                           className="btn-teal !px-4 !py-2 !text-[12px]"
                         >
                           <LogIn className="h-3.5 w-3.5" /> Check In &amp; Settle Balance
@@ -1782,14 +1933,11 @@ export function StaffPortalClient({
                         </p>
                         <p className="font-semibold text-[16px] text-teal-deep">{v.guest_name}</p>
                         <p className="text-[12.5px] text-teal-deep/70">
-                          {v.total_guests} guests · {sessionById(v.session_id)?.name}
+                          {formatGuestCount(v.total_guests)} · {sessionById(v.session_id)?.name}
                         </p>
                       </div>
                       <span className="rounded-full bg-cream px-2.5 py-1 text-[11.5px] font-semibold text-teal-deep">
-                        {new Date(v.actual_checkin_at).toLocaleTimeString([], {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
+                        {formatManilaTime(v.actual_checkin_at)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between rounded-xl bg-canvas/65 px-3 py-2 text-[13px]">
@@ -1843,15 +1991,10 @@ export function StaffPortalClient({
                         <td className="p-3.5">
                           <span className="font-medium">{v.guest_name}</span>
                           <span className="block text-[12px] text-teal-deep/65">
-                            {v.total_guests} guests · {sessionById(v.session_id)?.name}
+                            {formatGuestCount(v.total_guests)} · {sessionById(v.session_id)?.name}
                           </span>
                         </td>
-                        <td className="p-3.5">
-                          {new Date(v.actual_checkin_at).toLocaleTimeString([], {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
-                        </td>
+                        <td className="p-3.5">{formatManilaTime(v.actual_checkin_at)}</td>
                         <td className="p-3.5">
                           {v.cottage_id
                             ? `${cottageById(v.cottage_id)?.name} (${cottageById(v.cottage_id)?.code})`
@@ -1885,7 +2028,10 @@ export function StaffPortalClient({
               Live Cottage Turnover Board
             </h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {cottages.map((c) => (
+              {cottages.map((c) => {
+                const occupant = activeVisits.find((v) => v.cottage_id === c.id);
+                const isOccupied = Boolean(occupant);
+                return (
                 <div key={c.id} className="rounded-2xl border border-stone-line bg-white p-5 shadow-xs space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -1896,13 +2042,18 @@ export function StaffPortalClient({
                         {c.name}
                       </h3>
                     </div>
-                    <StatusBadge status={c.status} />
+                    <StatusBadge status={isOccupied ? 'occupied' : c.status} />
                   </div>
                   <p className="text-[12.5px] text-teal-deep/70">
                     {c.zone} · Max {c.max_capacity} guests
                   </p>
+                  {occupant && (
+                    <p className="rounded-lg bg-cream px-2.5 py-1 text-[12px] font-medium text-teal-deep">
+                      In use: {occupant.guest_name} ({formatGuestCount(occupant.total_guests)})
+                    </p>
+                  )}
                   <div className="flex flex-wrap gap-1.5 pt-1">
-                    {c.status !== 'available' && (
+                    {!isOccupied && c.status !== 'available' && (
                       <button
                         type="button"
                         onClick={() => handleUpdateCottageStatus(c, 'available')}
@@ -1911,7 +2062,7 @@ export function StaffPortalClient({
                         <Sparkles className="h-3 w-3" /> Mark Available
                       </button>
                     )}
-                    {c.status !== 'cleaning' && (
+                    {!isOccupied && c.status !== 'cleaning' && (
                       <button
                         type="button"
                         onClick={() => handleUpdateCottageStatus(c, 'cleaning')}
@@ -1920,7 +2071,7 @@ export function StaffPortalClient({
                         Cleaning
                       </button>
                     )}
-                    {c.status !== 'maintenance' && (
+                    {!isOccupied && c.status !== 'maintenance' && (
                       <button
                         type="button"
                         onClick={() => handleUpdateCottageStatus(c, 'maintenance')}
@@ -1931,7 +2082,8 @@ export function StaffPortalClient({
                     )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
@@ -1973,7 +2125,7 @@ export function StaffPortalClient({
             ) : (
               <form onSubmit={handleCloseShift} className="space-y-4">
                 <div className="rounded-xl border border-[#B8DDD5] bg-[#E6F3F0] p-4 text-[13.5px] text-[#14594C] space-y-1">
-                  <p className="font-semibold">Shift Active since {new Date(activeShift.opened_at).toLocaleTimeString()}</p>
+                  <p className="font-semibold">Shift Active since {formatManilaTime(activeShift.opened_at)}</p>
                   <p>Opening Cash Float: {formatPHP(Number(activeShift.opening_cash))}</p>
                   <p>Cash Collected: {formatPHP(shiftCashTotal)}</p>
                   <p>Non-Cash (GCash / Bank / Card): {formatPHP(shiftNonCashTotal)}</p>
@@ -2025,7 +2177,7 @@ export function StaffPortalClient({
                   <div>
                     <p className="font-semibold text-teal-deep">{rec.receipt_no}</p>
                     <p className="text-[12px] text-teal-deep/65">
-                      {new Date(rec.issued_at).toLocaleString()} ·{' '}
+                      {formatManilaDateTime(rec.issued_at)} ·{' '}
                       {String(rec.snapshot?.guest_name ?? '')}
                     </p>
                   </div>
@@ -2145,7 +2297,7 @@ export function StaffPortalClient({
                 >
                   <option value="">No Cottage (General Admission)</option>
                   {cottages
-                    .filter((c) => c.status === 'available' && c.walkin_eligible)
+                    .filter((c) => c.status === 'available' && c.walkin_eligible && !occupiedCottageIds.has(c.id))
                     .map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name} ({c.code} · Max {c.max_capacity})
@@ -2247,7 +2399,7 @@ export function StaffPortalClient({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
           <form
             onSubmit={handleManualWalkin}
-            className="w-full max-w-lg rounded-2xl border border-stone-line bg-white p-7 shadow-xl space-y-4"
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-stone-line bg-white p-7 shadow-xl space-y-4"
           >
             <h3 className="font-display text-[24px] font-semibold">
               Manual Counter Walk-In Registration
@@ -2312,10 +2464,10 @@ export function StaffPortalClient({
             >
               <option value="">No Cottage</option>
               {cottages
-                .filter((c) => c.status === 'available' && c.walkin_eligible)
+                .filter((c) => c.status === 'available' && c.walkin_eligible && !occupiedCottageIds.has(c.id))
                 .map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name} ({c.code})
+                    {c.name} ({c.code} · Max {c.max_capacity})
                   </option>
                 ))}
             </select>
@@ -2329,6 +2481,110 @@ export function StaffPortalClient({
               </button>
               <button type="submit" disabled={busy || manualPricing.totalGuests <= 0} className="btn-sand !py-2 !px-5 !text-[12px]">
                 Create &amp; Verify
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* MODAL 2B: RESERVATION CHECK-IN & BALANCE SETTLEMENT */}
+      {checkinTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
+          <form
+            onSubmit={handleConfirmCheckIn}
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-stone-line bg-white p-7 shadow-xl space-y-4"
+          >
+            <div className="flex items-start justify-between border-b border-stone-line pb-3">
+              <div>
+                <span className="font-display text-[11.5px] font-semibold uppercase tracking-[0.16em] text-teal-booking">
+                  Check-In &amp; Settlement · {checkinTarget.booking_ref}
+                </span>
+                <h3 className="font-display text-[24px] font-semibold text-teal-deep">
+                  {checkinTarget.guest_name}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCheckinTarget(null)}
+                className="text-xs uppercase text-teal-deep/60 hover:text-teal-deep cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="rounded-xl border border-stone-line bg-canvas/60 p-4 space-y-1.5 text-[13.5px]">
+              <p>
+                <strong>Cottage:</strong> {cottageById(checkinTarget.cottage_id)?.name} (
+                {cottageById(checkinTarget.cottage_id)?.code})
+              </p>
+              <p>
+                <strong>Group Size:</strong> {formatGuestCount(checkinTarget.total_guests)}
+              </p>
+              {formatGuestBreakdown(checkinTarget.guest_breakdown, categories) && (
+                <p className="font-semibold text-teal-booking">
+                  Breakdown: {formatGuestBreakdown(checkinTarget.guest_breakdown, categories)}
+                </p>
+              )}
+              <p className="text-[12px] text-teal-deep/65">
+                Verify original Senior Citizen / PWD IDs before completing check-in if applicable.
+              </p>
+            </div>
+
+            {Number(checkinTarget.balance_due) > 0 ? (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between rounded-xl border border-teal-deep bg-cream px-4 py-3 text-[15px] font-semibold text-teal-deep">
+                  <span>Remaining Balance Due</span>
+                  <span>{formatPHP(Number(checkinTarget.balance_due))}</span>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-[0.14em] text-teal-deep/70 mb-1">
+                      Payment Method
+                    </label>
+                    <select
+                      value={checkinPayMethod}
+                      onChange={(e) => setCheckinPayMethod(e.target.value as PaymentMethod)}
+                      className="input-editorial"
+                    >
+                      <option value="cash">Cash</option>
+                      <option value="gcash">GCash</option>
+                      <option value="bank_transfer">Bank Transfer</option>
+                      <option value="card">Card Terminal</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] uppercase tracking-[0.14em] text-teal-deep/70 mb-1">
+                      Provider Ref (if non-cash)
+                    </label>
+                    <input
+                      value={checkinPayRef}
+                      onChange={(e) => setCheckinPayRef(e.target.value)}
+                      className="input-editorial"
+                      placeholder="Optional ref #"
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-[#B8DDD5] bg-[#E6F3F0] px-4 py-3 text-[13.5px] font-medium text-[#14594C]">
+                Reservation is fully paid. Ready to check in!
+              </div>
+            )}
+
+            <div className="flex justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setCheckinTarget(null)}
+                className="btn-outline-sand !py-2.5 !px-5 !text-[12px]"
+              >
+                Cancel
+              </button>
+              <button type="submit" disabled={busy} className="btn-sand !py-2.5 !px-6 !text-[12px]">
+                {busy
+                  ? 'Processing...'
+                  : Number(checkinTarget.balance_due) > 0
+                    ? 'Settle Balance, Issue Receipt & Check In'
+                    : 'Confirm Check-In'}
               </button>
             </div>
           </form>
@@ -2420,18 +2676,25 @@ export function StaffPortalClient({
                 {settings.resort_name}
               </h3>
               <p className="text-[12px] text-teal-deep/65">
-                {printReceipt.receipt_no} · {new Date(printReceipt.issued_at).toLocaleString()}
+                {printReceipt.receipt_no} · {formatManilaDateTime(printReceipt.issued_at)}
               </p>
             </div>
             <div className="space-y-1.5 text-[13.5px]">
-              {Object.entries(printReceipt.snapshot).map(([k, v]) =>
-                typeof v === 'object' ? null : (
+              {Object.entries(printReceipt.snapshot).map(([k, v]) => {
+                if (v === null || v === undefined || typeof v === 'object') return null;
+                const display = /(method)/i.test(k)
+                  ? formatPaymentMethod(String(v))
+                  : typeof v === 'number' &&
+                      /(amount|total|balance|paid|subtotal|fee|collected|verified)/i.test(k)
+                    ? formatPHP(v)
+                    : String(v);
+                return (
                   <div key={k} className="flex justify-between gap-4">
                     <span className="capitalize text-teal-deep/70">{k.replaceAll('_', ' ')}:</span>
-                    <strong className="text-right">{String(v)}</strong>
+                    <strong className="text-right">{display}</strong>
                   </div>
-                )
-              )}
+                );
+              })}
             </div>
             <div className="no-print flex justify-end gap-3 border-t border-stone-line pt-4">
               <button type="button" onClick={() => setPrintReceipt(null)} className="btn-outline-sand !py-2 !px-4 !text-[12px]">

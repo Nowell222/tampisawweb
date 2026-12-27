@@ -80,6 +80,67 @@ export function getTodayManilaISO(): string {
   return formatter.format(new Date());
 }
 
+export function formatManilaDateTime(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return new Intl.DateTimeFormat('en-PH', {
+    timeZone: 'Asia/Manila',
+    year: 'numeric',
+    month: 'short',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(d);
+}
+
+export function formatManilaTime(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return new Intl.DateTimeFormat('en-PH', {
+    timeZone: 'Asia/Manila',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(d);
+}
+
+export function formatGuestCount(count: number): string {
+  const n = Number(count) || 0;
+  return n === 1 ? '1 guest' : `${n} guests`;
+}
+
+export function formatGuestBreakdown(
+  breakdown: Record<string, number> | null | undefined,
+  categories: GuestCategory[]
+): string {
+  if (!breakdown) return '';
+  const parts: string[] = [];
+  for (const cat of categories) {
+    const count = Math.max(0, Math.floor(Number(breakdown[cat.code] ?? 0)));
+    if (count <= 0) continue;
+    const shortName = cat.name.split(' ')[0];
+    parts.push(`${count} ${shortName}${cat.requires_proof ? ' (ID)' : ''}`);
+  }
+  return parts.join(' · ');
+}
+
+const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  cash: 'Cash',
+  gcash: 'GCash',
+  bank_transfer: 'Bank Transfer',
+  card: 'Card',
+  online_gateway: 'Online Gateway',
+};
+
+export function formatPaymentMethod(method: string): string {
+  const key = (method || '').toLowerCase();
+  return (
+    PAYMENT_METHOD_LABELS[key] ??
+    key.replaceAll('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+  );
+}
+
 export function resolveSeasonForDate(
   visitDate: string,
   specialDates: SpecialDate[]

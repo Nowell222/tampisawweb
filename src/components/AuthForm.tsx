@@ -119,6 +119,8 @@ export function AuthForm({ nextPath }: { nextPath?: string }) {
           type="button"
           onClick={() => {
             setMode('signin');
+            setPassword('');
+            setConfirmPassword('');
             setError(null);
           }}
           className={`flex-1 rounded-full py-2 text-[13.5px] font-semibold transition cursor-pointer ${
@@ -133,6 +135,8 @@ export function AuthForm({ nextPath }: { nextPath?: string }) {
           type="button"
           onClick={() => {
             setMode('register');
+            setPassword('');
+            setConfirmPassword('');
             setError(null);
           }}
           className={`flex-1 rounded-full py-2 text-[13.5px] font-semibold transition cursor-pointer ${
@@ -162,11 +166,17 @@ export function AuthForm({ nextPath }: { nextPath?: string }) {
         {mode === 'register' && (
           <>
             <div>
-              <label className="flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75 mb-1">
+              <label
+                htmlFor="auth-full-name"
+                className="flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75 mb-1"
+              >
                 <User className="h-3.5 w-3.5 text-teal-booking" />
                 Full Name *
               </label>
               <input
+                id="auth-full-name"
+                name="fullName"
+                autoComplete="name"
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
@@ -176,11 +186,18 @@ export function AuthForm({ nextPath }: { nextPath?: string }) {
             </div>
 
             <div>
-              <label className="flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75 mb-1">
+              <label
+                htmlFor="auth-phone"
+                className="flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75 mb-1"
+              >
                 <Phone className="h-3.5 w-3.5 text-teal-booking" />
                 Mobile Number *
               </label>
               <input
+                id="auth-phone"
+                name="phone"
+                type="tel"
+                autoComplete="tel"
                 required
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -192,12 +209,18 @@ export function AuthForm({ nextPath }: { nextPath?: string }) {
         )}
 
         <div>
-          <label className="flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75 mb-1">
+          <label
+            htmlFor="auth-email"
+            className="flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75 mb-1"
+          >
             <Mail className="h-3.5 w-3.5 text-teal-booking" />
             Email Address *
           </label>
           <input
+            id="auth-email"
+            name="email"
             type="email"
+            autoComplete="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -208,12 +231,18 @@ export function AuthForm({ nextPath }: { nextPath?: string }) {
 
         {mode !== 'reset' && (
           <div>
-            <label className="flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75 mb-1">
+            <label
+              htmlFor="auth-password"
+              className="flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75 mb-1"
+            >
               <Lock className="h-3.5 w-3.5 text-teal-booking" />
               Password *
             </label>
             <input
+              id="auth-password"
+              name="password"
               type="password"
+              autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
               required
               minLength={6}
               value={password}
@@ -227,12 +256,18 @@ export function AuthForm({ nextPath }: { nextPath?: string }) {
         {mode === 'register' && (
           <>
             <div>
-              <label className="flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75 mb-1">
+              <label
+                htmlFor="auth-confirm-password"
+                className="flex items-center gap-1.5 text-[12px] font-semibold text-teal-deep/75 mb-1"
+              >
                 <Lock className="h-3.5 w-3.5 text-teal-booking" />
                 Confirm Password *
               </label>
               <input
+                id="auth-confirm-password"
+                name="confirmPassword"
                 type="password"
+                autoComplete="new-password"
                 required
                 minLength={6}
                 value={confirmPassword}

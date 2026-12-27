@@ -3,7 +3,14 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUserProfile, getPublicResortData } from '@/lib/resort-data';
 import { AdminPortalClient, type AdminTab } from '@/components/AdminPortalClient';
-import type { AuditLog, Payment, Profile, Reservation, Visit } from '@/types/resort';
+import type {
+  AuditLog,
+  Payment,
+  Profile,
+  Reservation,
+  Visit,
+  WalkinSubmission,
+} from '@/types/resort';
 
 export const dynamic = 'force-dynamic';
 
@@ -68,10 +75,11 @@ export default async function AdminPortalPage({
     : 'overview';
 
   const supabase = await createClient();
-  const [inquiriesQ, profilesQ, resQ, visitsQ, payQ, auditQ] = await Promise.all([
+  const [inquiriesQ, profilesQ, resQ, walkinsQ, visitsQ, payQ, auditQ] = await Promise.all([
     supabase.from('inquiries').select('*').order('created_at', { ascending: false }).limit(50),
     supabase.from('profiles').select('*').order('created_at', { ascending: false }),
     supabase.from('reservations').select('*').order('created_at', { ascending: false }).limit(200),
+    supabase.from('walkin_submissions').select('*').order('created_at', { ascending: false }).limit(80),
     supabase.from('visits').select('*').order('created_at', { ascending: false }).limit(200),
     supabase.from('payments').select('*').order('created_at', { ascending: false }).limit(250),
     supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(100),
@@ -91,6 +99,7 @@ export default async function AdminPortalPage({
       inquiries={(inquiriesQ.data ?? []) as never[]}
       profiles={(profilesQ.data ?? []) as Profile[]}
       reservations={(resQ.data ?? []) as Reservation[]}
+      walkins={(walkinsQ.data ?? []) as WalkinSubmission[]}
       visits={(visitsQ.data ?? []) as Visit[]}
       payments={(payQ.data ?? []) as Payment[]}
       auditLogs={(auditQ.data ?? []) as AuditLog[]}

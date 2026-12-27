@@ -5,7 +5,6 @@ import { useMemo, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   AlertTriangle,
-  CheckCircle2,
   Clock,
   Info,
   Minus,
@@ -16,6 +15,7 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import {
   calculateResortPricing,
+  formatGuestCount,
   formatPHP,
   formatTime12h,
   getTodayManilaISO,
@@ -229,7 +229,7 @@ export function WalkInFlowClient({
               <strong>Selected Session:</strong> {pricing.session?.name}
             </p>
             <p>
-              <strong>Declared Group Size:</strong> {created.total_guests} guests
+              <strong>Declared Group Size:</strong> {formatGuestCount(created.total_guests)}
             </p>
             <p>
               <strong>Estimated Fee (Before Staff Check):</strong>{' '}
@@ -367,7 +367,7 @@ export function WalkInFlowClient({
             </h2>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-deep px-3.5 py-1 text-[12px] font-semibold text-white">
               <Users className="h-3.5 w-3.5 text-emerald-300" />
-              Total: {pricing.totalGuests} Guests
+              Total: {formatGuestCount(pricing.totalGuests)}
             </span>
           </div>
           <p className="text-[13px] text-teal-deep/70">
